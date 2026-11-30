@@ -193,7 +193,7 @@ function showFocus(cell) {
 const SVGNS = 'http://www.w3.org/2000/svg';
 const HANDLE_BALLS = 4; // initial handle length, in ball radii
 const ARROW_LEN = 0.42; // length of each small arrow, in cells
-const ARROW_GAP = 0.16; // gap between the finger and each arrow, in cells
+const ARROW_GAP = 0.34; // gap between the finger and each arrow, in cells
 
 function svgEl(name, attrs) {
   const el = document.createElementNS(SVGNS, name);
@@ -217,11 +217,17 @@ function makeHandle(cx, cy, cellPx) {
   };
   const cw = mk('cw');
   const ccw = mk('ccw');
+  // Knob: the round grip at the tip, with a soft pulsing ring until it
+  // is first grabbed, so a new player sees where to take hold.
+  const pulse = svgEl('circle', { cx, cy, r: cellPx * 0.24, class: 'h-pulse' });
+  const knob = svgEl('circle', { cx, cy, r: cellPx * 0.2, class: 'h-knob' });
+  svg.appendChild(pulse);
+  svg.appendChild(knob);
   svg.insertBefore(line, svg.firstChild);
   svg.insertBefore(dot, svg.firstChild);
   layer.appendChild(svg);
   requestAnimationFrame(() => svg.classList.add('on'));
-  game.handle = { svg, line, cw, ccw, cx, cy, cellPx };
+  game.handle = { svg, line, cw, ccw, knob, pulse, cx, cy, cellPx };
 }
 
 // Initial handle length in pixels for a cell of cellPx.
@@ -269,6 +275,10 @@ function moveHandle(x, y) {
   h.line.setAttribute('y2', y);
   h.tx = x;
   h.ty = y;
+  for (const el of [h.knob, h.pulse]) {
+    el.setAttribute('cx', x);
+    el.setAttribute('cy', y);
+  }
   placeArrows(h, x, y);
 }
 
@@ -412,6 +422,7 @@ function bindBoard() {
     drop();
     if (game.anim) game.anim.finish();
     const h = game.handle;
+    h.svg.classList.add('held');
     const lr = layer.getBoundingClientRect();
     const g = createDrag({ x: lr.left + h.cx, y: lr.top + h.cy }, sel.cellPx);
     press = { cell: sel.cell, id: ev.pointerId, g, mouse, lr, grab: true,

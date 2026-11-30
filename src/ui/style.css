@@ -197,6 +197,14 @@ header { width: 100%; }
 .handle .h-dot { fill: var(--accent); opacity: .5; }
 .handle .h-arrow path { fill: none; stroke: var(--accent); stroke-width: 3.5;
   stroke-linecap: round; stroke-linejoin: round; opacity: .35; }
+.handle .h-knob { fill: var(--accent); stroke: #fff; stroke-width: 3;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .3)); }
+.handle .h-pulse { fill: none; stroke: var(--accent); stroke-width: 3;
+  transform-box: fill-box; transform-origin: center;
+  animation: knobpulse 1.4s ease-out infinite; }
+.handle.held .h-pulse { display: none; }
+@keyframes knobpulse { from { transform: scale(1); opacity: .7; }
+  to { transform: scale(1.9); opacity: 0; } }
 .focus { transition: opacity .15s; }
 .focus.hold { border-style: dashed; opacity: 1; }
 
