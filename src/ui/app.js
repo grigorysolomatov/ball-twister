@@ -182,10 +182,12 @@ function showFocus(cell) {
 }
 
 // --- drag handle -------------------------------------------------------
-// A soft line from the pivot to the finger plus two curved arrows around
-// the ring. The arrow for the current turning direction lights up.
+// A soft line from the pivot to the finger. Two small curved arrows sit
+// at the finger end, along the circle around the pivot, one per turning
+// direction. The arrow for the current direction lights up.
 const SVGNS = 'http://www.w3.org/2000/svg';
-const HANDLE_R = 1.62; // arrow radius in cells
+const ARROW_LEN = 0.42; // arc length of each small arrow, in cells
+const ARROW_GAP = 0.16; // gap between the finger and each arrow, in cells
 
 function svgEl(name, attrs) {
   const el = document.createElementNS(SVGNS, name);
@@ -213,28 +215,45 @@ function arrowHead(cx, cy, r, a, dir, size) {
 function makeHandle(cx, cy, cellPx) {
   const layer = $('hits');
   killHandle();
-  const r = cellPx * HANDLE_R;
   const svg = svgEl('svg', { class: 'handle' });
   const line = svgEl('line', { x1: cx, y1: cy, x2: cx, y2: cy, class: 'h-line' });
   const dot = svgEl('circle', { cx, cy, r: cellPx * 0.1, class: 'h-dot' });
-  const mk = (cls, a0, a1, dir) => {
+  const mk = (cls) => {
     const g = svgEl('g', { class: `h-arrow ${cls}` });
-    g.appendChild(svgEl('path', { d: arcPath(cx, cy, r, a0, a1) }));
-    g.appendChild(svgEl('path', { d: arrowHead(cx, cy, r, a1, dir, cellPx * 0.2) }));
+    g.appendChild(svgEl('path', {}));
+    g.appendChild(svgEl('path', {}));
+    g.style.display = 'none';
     svg.appendChild(g);
     return g;
   };
-  const d = Math.PI / 180;
-  const cw = mk('cw', -80 * d, -20 * d, 1);
-  const ccw = mk('ccw', 100 * d, 160 * d, 1);
-  // The second arrow runs the other way round: reverse its path.
-  ccw.firstChild.setAttribute('d', arcPath(cx, cy, r, 160 * d, 100 * d));
-  ccw.lastChild.setAttribute('d', arrowHead(cx, cy, r, 100 * d, -1, cellPx * 0.2));
+  const cw = mk('cw');
+  const ccw = mk('ccw');
   svg.insertBefore(line, svg.firstChild);
   svg.insertBefore(dot, svg.firstChild);
   layer.appendChild(svg);
   requestAnimationFrame(() => svg.classList.add('on'));
-  game.handle = { svg, line, cw, ccw, cx, cy };
+  game.handle = { svg, line, cw, ccw, cx, cy, cellPx };
+}
+
+// Place the two small arrows at the finger, tangent to its circle.
+function placeArrows(h, x, y) {
+  const r = Math.hypot(x - h.cx, y - h.cy);
+  const show = r > h.cellPx * 0.45;
+  h.cw.style.display = show ? '' : 'none';
+  h.ccw.style.display = show ? '' : 'none';
+  if (!show) return;
+  const a = Math.atan2(y - h.cy, x - h.cx);
+  const gap = h.cellPx * ARROW_GAP / r;
+  const span = h.cellPx * ARROW_LEN / r;
+  const head = h.cellPx * 0.12;
+  const set = (g, dir) => {
+    const a0 = a + dir * gap;
+    const a1 = a + dir * (gap + span);
+    g.firstChild.setAttribute('d', arcPath(h.cx, h.cy, r, a0, a1));
+    g.lastChild.setAttribute('d', arrowHead(h.cx, h.cy, r, a1, dir, head));
+  };
+  set(h.cw, 1);
+  set(h.ccw, -1);
 }
 
 function moveHandle(x, y, theta) {
@@ -242,6 +261,7 @@ function moveHandle(x, y, theta) {
   if (!h) return;
   h.line.setAttribute('x2', x);
   h.line.setAttribute('y2', y);
+  placeArrows(h, x, y);
   h.cw.classList.toggle('hot', theta > 0.08);
   h.ccw.classList.toggle('hot', theta < -0.08);
 }
