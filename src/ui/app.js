@@ -182,8 +182,8 @@ function showFocus(cell) {
 }
 
 // --- drag handle -------------------------------------------------------
-// A soft line from the pivot to the finger. Two small curved arrows sit
-// at the finger end, along the circle around the pivot, one per turning
+// A soft line from the pivot to the finger. Two small straight arrows
+// sit at the finger end, at right angles to the line, one per turning
 // direction. The arrow for the current direction lights up.
 const SVGNS = 'http://www.w3.org/2000/svg';
 const ARROW_LEN = 0.42; // arc length of each small arrow, in cells
@@ -193,23 +193,6 @@ function svgEl(name, attrs) {
   const el = document.createElementNS(SVGNS, name);
   for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, v);
   return el;
-}
-
-function arcPath(cx, cy, r, a0, a1) {
-  const pt = (a) => `${cx + r * Math.cos(a)} ${cy + r * Math.sin(a)}`;
-  return `M ${pt(a0)} A ${r} ${r} 0 0 ${a1 > a0 ? 1 : 0} ${pt(a1)}`;
-}
-
-function arrowHead(cx, cy, r, a, dir, size) {
-  // Tip sits on the arc at angle a; points along the direction of travel.
-  const tx = cx + r * Math.cos(a);
-  const ty = cy + r * Math.sin(a);
-  const t = a + dir * Math.PI / 2; // tangent angle
-  const w = (k) => [tx - size * Math.cos(t) + k * size * 0.7 * Math.cos(t + Math.PI / 2),
-    ty - size * Math.sin(t) + k * size * 0.7 * Math.sin(t + Math.PI / 2)];
-  const [x1, y1] = w(1);
-  const [x2, y2] = w(-1);
-  return `M ${x1} ${y1} L ${tx} ${ty} L ${x2} ${y2}`;
 }
 
 function makeHandle(cx, cy, cellPx) {
@@ -235,22 +218,32 @@ function makeHandle(cx, cy, cellPx) {
   game.handle = { svg, line, cw, ccw, cx, cy, cellPx };
 }
 
-// Place the two small arrows at the finger, tangent to its circle.
+// Place the two small arrows at the finger: straight, at right angles
+// to the handle, one pointing each turning direction.
 function placeArrows(h, x, y) {
   const r = Math.hypot(x - h.cx, y - h.cy);
   const show = r > h.cellPx * 0.45;
   h.cw.style.display = show ? '' : 'none';
   h.ccw.style.display = show ? '' : 'none';
   if (!show) return;
-  const a = Math.atan2(y - h.cy, x - h.cx);
-  const gap = h.cellPx * ARROW_GAP / r;
-  const span = h.cellPx * ARROW_LEN / r;
+  const tx = -(y - h.cy) / r; // unit vector at right angles to the handle
+  const ty = (x - h.cx) / r;
+  const gap = h.cellPx * ARROW_GAP;
+  const len = h.cellPx * ARROW_LEN;
   const head = h.cellPx * 0.12;
   const set = (g, dir) => {
-    const a0 = a + dir * gap;
-    const a1 = a + dir * (gap + span);
-    g.firstChild.setAttribute('d', arcPath(h.cx, h.cy, r, a0, a1));
-    g.lastChild.setAttribute('d', arrowHead(h.cx, h.cy, r, a1, dir, head));
+    const x0 = x + dir * gap * tx;
+    const y0 = y + dir * gap * ty;
+    const x1 = x + dir * (gap + len) * tx;
+    const y1 = y + dir * (gap + len) * ty;
+    g.firstChild.setAttribute('d', `M ${x0} ${y0} L ${x1} ${y1}`);
+    // Head: two strokes back from the tip, splayed sideways.
+    const bx = x1 - dir * head * tx;
+    const by = y1 - dir * head * ty;
+    const sx = head * 0.7 * (x - h.cx) / r;
+    const sy = head * 0.7 * (y - h.cy) / r;
+    g.lastChild.setAttribute('d',
+      `M ${bx + sx} ${by + sy} L ${x1} ${y1} L ${bx - sx} ${by - sy}`);
   };
   set(h.cw, 1);
   set(h.ccw, -1);
