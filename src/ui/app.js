@@ -4,8 +4,10 @@
 import { CCW, CW, SIZE, canTwist, decodeTurn, ringCells }
   from '../core/board.js';
 import { createSession } from '../core/session.js';
-import { LEVELS } from '../core/levels.js';
-import { unlockedCount, visibleChapters } from '../core/progress.js';
+import { CHAPTER_NAMES, LEVELS } from '../core/levels.js';
+import { chapterIds, unlockedCount, visibleChapters }
+  from '../core/progress.js';
+import { UNLOCK_ALL } from '../plugins/config.js';
 import { dateInfo } from '../core/puzzle.js';
 import { shareText } from '../core/share.js';
 import { summarize, updateRecord } from '../core/stats.js';
@@ -890,11 +892,13 @@ function showLevels() {
   const seen = store.chapters;
   store.chapters = unlockedCount(LEVELS, store.levels, seen);
   if (store.chapters !== seen) save(store);
-  const { open, teaser } = visibleChapters(
-    LEVELS, store.levels, store.chapters);
+  const { open, teaser } = UNLOCK_ALL
+    ? { open: chapterIds(LEVELS), teaser: null }
+    : visibleChapters(LEVELS, store.levels, store.chapters);
   for (const ch of open) {
     const h = document.createElement('h3');
-    h.textContent = `Chapter ${ch}`;
+    const cn = CHAPTER_NAMES[ch - 1];
+    h.textContent = cn ? `Chapter ${ch} \u00b7 ${cn}` : `Chapter ${ch}`;
     const row = document.createElement('div');
     row.className = 'levelrow';
     for (const l of LEVELS.filter((x) => x.chapter === ch)) {

@@ -84,7 +84,7 @@ test('prng is deterministic', () => {
 });
 
 test('levels: his two-colour list, valid and distinct', () => {
-  assert.equal(LEVELS.length, 24);
+  assert.equal(LEVELS.length, 24 + 14 * 5);
   assert.equal(LEVELS[0].target.replaceAll('.', '').length, 3);
   const seen = new Set();
   for (const l of LEVELS) {
@@ -92,7 +92,7 @@ test('levels: his two-colour list, valid and distinct', () => {
     assert.match(l.target, /^[X.]+$/, l.name);
     assert.ok(!seen.has(l.target), l.name);
     seen.add(l.target);
-    assert.ok(l.chapter >= 1 && l.chapter <= 5);
+    assert.ok(l.chapter >= 1 && l.chapter <= 19);
     assert.ok(l.level >= 1 && l.level <= 5);
     assert.equal(l.label, `Chapter ${l.chapter} \u00b7 Level ${l.level}`);
     assert.equal(l.name, l.title);
@@ -322,13 +322,13 @@ test('chapters reveal one at a time', () => {
   const ch1 = LEVELS.filter((l) => l.chapter === 1);
   let v = visibleChapters(LEVELS, {});
   assert.deepEqual(v.open, [1]);
-  assert.deepEqual(v.teaser, { remaining: ch1.length });
+  assert.deepEqual(v.teaser, { remaining: 3 });
   const solved = {};
   for (const l of ch1.slice(0, 2)) solved[l.id] = 3;
   v = visibleChapters(LEVELS, solved);
   assert.deepEqual(v.open, [1]);
-  assert.equal(v.teaser.remaining, ch1.length - 2);
-  for (const l of ch1) solved[l.id] = 3;
+  assert.equal(v.teaser.remaining, 1);
+  for (const l of ch1.slice(0, 3)) solved[l.id] = 3;
   v = visibleChapters(LEVELS, solved);
   assert.deepEqual(v.open, [1, 2]);
   assert.ok(v.teaser);

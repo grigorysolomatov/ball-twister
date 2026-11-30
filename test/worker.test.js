@@ -87,18 +87,18 @@ test('worker rejects unsolved, malformed and future submissions', async () => {
 
 test('worker replays against the queued puzzle for that day', async () => {
   const queue = [{
-    date: dateOfNumber(6), title: 'Plus',
+    date: dateOfNumber(5), title: 'Plus',
     rows: ['.......', '...X...', '...X...', '.XXXXX.', '...X...',
       '...X...', '.......'],
   }];
   const e = env({ QUEUE: queue });
-  const fallback = dailyLevel(6, []);
-  const queued = dailyLevel(6, queue);
+  const fallback = dailyLevel(5, []);
+  const queued = dailyLevel(5, queue);
   assert.equal(queued.name, 'Plus');
   assert.notEqual(queued.target, fallback.target);
-  assert.equal((await post(e, { puzzle: 6, moves: fallback.solution, ms: 1 }))
+  assert.equal((await post(e, { puzzle: 5, moves: fallback.solution, ms: 1 }))
     .status, 422);
-  assert.equal((await post(e, { puzzle: 6, moves: queued.solution, ms: 1 }))
+  assert.equal((await post(e, { puzzle: 5, moves: queued.solution, ms: 1 }))
     .status, 200);
 });
 
