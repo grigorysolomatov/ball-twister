@@ -98,6 +98,10 @@ h1 {
   font-weight: 600; background: var(--btn); color: var(--btn-text);
 }
 .btns button:disabled { opacity: .4; cursor: default; }
+.shuffle { margin-top: 12px; width: 100%; padding: 14px; border: 0;
+  border-radius: 14px; font: inherit; font-size: 18px; font-weight: 600;
+  background: var(--accent); color: #fff; cursor: pointer; }
+.shuffle[hidden] { display: none; }
 .btns button:active:not(:disabled) { background: var(--accent);
   color: #fff; }
 header { width: 100%; }

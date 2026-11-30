@@ -335,6 +335,24 @@ function doUndo() {
   updateButtons();
 }
 
+// Move every ball straight to its scrambled place (no turns shown),
+// then start play from the level's start position.
+function doShuffle() {
+  const s = game.session;
+  $('shuffle').hidden = true;
+  s.restart();
+  const from = game.balls.map((el, i) => [el, s.target[i]]);
+  const free = { 0: [], 1: [] };
+  s.start.forEach((v, i) => free[v].push(i));
+  for (const k of [0, 1]) free[k].sort(() => Math.random() - 0.5);
+  for (const [el, v] of from) el.style.transform = place(free[v].pop());
+  game.t0 = Date.now();
+  setTimeout(() => {
+    renderBalls();
+    updateButtons();
+  }, 650);
+}
+
 function doRestart() {
   game.session.restart();
   renderBalls();
@@ -530,6 +548,7 @@ function bindBoard() {
     { passive: false });
 
   $('undo').onclick = doUndo;
+  $('shuffle').onclick = doShuffle;
   const eye = $('solution');
   const peek = (on) => $('peek').classList.toggle('on', on);
   eye.addEventListener('pointerdown', (ev) => {
@@ -576,6 +595,10 @@ function start(modeId, level) {
       : modeId === 'level'
         ? 'Make the balls match the rings.'
         : 'Practice puzzles do not count towards stats.';
+  // Levels open on the solved picture; Shuffle then starts play.
+  const preview = modeId === 'level';
+  if (preview) game.session.board = game.session.target.slice();
+  $('shuffle').hidden = !preview;
   closeSheet();
   $('board').classList.remove('solved');
   showPage('play');
