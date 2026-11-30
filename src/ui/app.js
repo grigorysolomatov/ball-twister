@@ -886,6 +886,19 @@ function playLevel(id) {
   start('level');
 }
 
+// Small picture of a level's target in the current look: the board and
+// both ball styles come from the same CSS variables as the real board.
+function levelPreview(target) {
+  const el = document.createElement('i');
+  el.className = 'preview';
+  for (const ch of target) {
+    const dot = document.createElement('i');
+    dot.className = ch === 'X' ? 'c1' : 'c0';
+    el.append(dot);
+  }
+  return el;
+}
+
 function showLevels() {
   const list = $('levellist');
   list.textContent = '';
@@ -905,8 +918,10 @@ function showLevels() {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = store.levels[l.id] ? 'done' : '';
-      b.innerHTML = `<b>${l.level}</b><span></span>`;
-      b.lastChild.textContent = l.title;
+      b.append(levelPreview(l.target));
+      const name = document.createElement('span');
+      name.textContent = l.title;
+      b.append(name);
       b.onclick = () => playLevel(l.id);
       row.appendChild(b);
     }
