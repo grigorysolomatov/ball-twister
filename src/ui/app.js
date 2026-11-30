@@ -78,6 +78,9 @@ function renderBalls() {
   const { board } = game.session;
   for (let i = 0; i < board.length; i++) {
     const el = ballEl(i, board[i]);
+    const mid = (SIZE - 1) / 2;
+    el.style.setProperty('--d', Math.hypot(Math.floor(i / SIZE) - mid,
+      i % SIZE - mid).toFixed(2));
     game.balls.push(el);
     layer.appendChild(el);
   }
@@ -304,7 +307,7 @@ function commitTurn(r, c, k, from, ms, ease) {
     updateButtons();
     if (turned && s.solved()) {
       $('board').classList.add('solved');
-      setTimeout(onSolved, 650);
+      setTimeout(onSolved, 900);
     }
   });
   updateButtons();
