@@ -8,13 +8,14 @@ import { CHAPTER_NAMES, LEVELS } from '../core/levels.js';
 import { chapterIds, unlockedCount, visibleChapters }
   from '../core/progress.js';
 import { UNLOCK_ALL } from '../plugins/config.js';
-import { dateInfo } from '../core/puzzle.js';
+import { dateInfo, scramble } from '../core/puzzle.js';
 import { shareText } from '../core/share.js';
 import { summarize, updateRecord } from '../core/stats.js';
 import { getMode } from '../modes.js';
 import { PART_ORDER, PARTS, PRESETS, applyLook, isUnlocked,
   resolveLook } from './themes.js';
 import { load, save } from './storage.js';
+import { initSound, isMuted, play, setMuted } from './sound.js';
 import { CONTROLS, HOLD_MS, QUARTER, createDrag, createTaps, dragMove,
   dragStart, dragTurns, holdDirection, isTap, tapDue, tapUp }
   from '../core/gesture.js';
@@ -309,6 +310,7 @@ function commitTurn(r, c, k, from, ms, ease) {
     updateButtons();
     if (turned && s.solved()) {
       $('board').classList.add('solved');
+      play('solved');
       setTimeout(onSolved, 900);
     }
   });
@@ -317,6 +319,7 @@ function commitTurn(r, c, k, from, ms, ease) {
 
 function doTwist(r, c, dir) {
   if (game.session.solved()) return;
+  play('twist');
   commitTurn(r, c, dir, 0, CLICK_MS, easeOutQuint);
 }
 
@@ -324,6 +327,7 @@ function doUndo() {
   const s = game.session;
   const move = s.undo();
   if (move === null) return;
+  play('undo');
   const { r, c, q } = decodeTurn(move);
   // Show the ring turning back by the shorter way round.
   const back = q <= 2 ? -q : 4 - q;
@@ -337,10 +341,17 @@ function doUndo() {
 
 // Move every ball straight to its scrambled place (no turns shown),
 // then start play from the level's start position.
+const SHUFFLE_TURNS = 100;
+
+// Scramble the solved picture with SHUFFLE_TURNS random turns, then move
+// every ball straight to its new place (no turns shown).
 function doShuffle() {
-  const s = game.session;
+  play('shuffle');
   $('shuffle').hidden = true;
-  s.restart();
+  $('undo').parentNode.style.display = '';
+  const level = game.level;
+  level.start = scramble(level.target, SHUFFLE_TURNS, Math.random).start;
+  const s = game.session = createSession(level);
   const from = game.balls.map((el, i) => [el, s.target[i]]);
   const free = { 0: [], 1: [] };
   s.start.forEach((v, i) => free[v].push(i));
@@ -390,6 +401,7 @@ function selectBall(cell, rect) {
   const lr = $('hits').getBoundingClientRect();
   const cx = rect.left + rect.width / 2 - lr.left;
   const cy = rect.top + rect.height / 2 - lr.top;
+  play('select');
   makeHandle(cx, cy, rect.width);
   moveHandle(cx, cy - handleLength(rect.width));
   sel = { cell, cellPx: rect.width };
@@ -445,6 +457,7 @@ function bindBoard() {
     if (game.anim) game.anim.finish();
     const h = game.handle;
     h.svg.classList.add('held');
+    play('grab');
     const lr = layer.getBoundingClientRect();
     const g = createDrag({ x: lr.left + h.cx, y: lr.top + h.cy }, sel.cellPx);
     press = { cell: sel.cell, id: ev.pointerId, g, mouse, lr, grab: true,
@@ -458,7 +471,10 @@ function bindBoard() {
     ev.preventDefault();
     const cell = cellOf(ev);
     if (!cell) {
-      if (controlMode() === 'drag') deselect();
+      if (controlMode() === 'drag') {
+        if (sel) play('deselect');
+        deselect();
+      }
       return;
     }
     // A lost pointer-up must not freeze the board: replace stale presses.
@@ -476,6 +492,7 @@ function bindBoard() {
     if (controlMode() === 'drag') {
       // Tap selects the ball (or unselects it when tapped again).
       if (sel && sel.cell[0] === cell[0] && sel.cell[1] === cell[1]) {
+        play('deselect');
         deselect();
       } else {
         selectBall(cell, rect);
@@ -513,6 +530,7 @@ function bindBoard() {
     if (press.q !== undefined && q !== press.q && navigator.vibrate) {
       navigator.vibrate(5);
     }
+    if (press.q !== undefined && q !== press.q) play('tick');
     press.q = q;
     poseRing(press.cell[0], press.cell[1], shown);
   });
@@ -538,6 +556,7 @@ function bindBoard() {
       }
       return;
     }
+    play('snap');
     commitTurn(r, c, k, p.shown === undefined ? p.g.theta : p.shown,
       SNAP_MS, easeOutCubic);
   };
@@ -599,6 +618,9 @@ function start(modeId, level) {
   const preview = modeId === 'level';
   if (preview) game.session.board = game.session.target.slice();
   $('shuffle').hidden = !preview;
+  // Before Shuffle, Undo and Solution do nothing, so Shuffle takes
+  // their place.
+  $('undo').parentNode.style.display = preview ? 'none' : '';
   closeSheet();
   $('board').classList.remove('solved');
   showPage('play');
@@ -609,12 +631,14 @@ function start(modeId, level) {
 }
 
 function sheet(html, wire) {
+  if ($('sheet').hidden) play('open');
   $('card').innerHTML = html;
   $('sheet').hidden = false;
   if (wire) wire($('card'));
 }
 
 function closeSheet() {
+  if (!$('sheet').hidden) play('close');
   $('sheet').hidden = true;
 }
 
@@ -972,6 +996,7 @@ function showMenu() {
     <button id="m-stats">Stats</button>
     <button id="m-custom">Customize</button>
     <button id="m-controls">Controls</button>
+    <button id="m-sound">Sound: ${isMuted() ? 'Off' : 'On'}</button>
     ${inPlay ? `<button id="m-restart" ${canRestart ? '' : 'disabled'}>`
       + 'Restart</button>' : ''}
     ${game.page !== 'start'
@@ -982,6 +1007,12 @@ function showMenu() {
     c.querySelector('#m-custom').onclick = showCustomise;
     c.querySelector('#m-controls').onclick = chooseControls;
     c.querySelector('#close').onclick = closeSheet;
+    c.querySelector('#m-sound').onclick = (ev) => {
+      store.settings.sound = isMuted();
+      setMuted(!store.settings.sound);
+      save(store);
+      ev.target.textContent = `Sound: ${isMuted() ? 'Off' : 'On'}`;
+    };
     const st = c.querySelector('#m-start');
     if (st) st.onclick = showStart;
     const rs = c.querySelector('#m-restart');
@@ -993,11 +1024,24 @@ function showMenu() {
           rs.textContent = 'Restart? Tap again';
           return;
         }
+        play('restart');
         closeSheet();
         doRestart();
       };
     }
   });
+}
+
+// Generic soft click for buttons that have no sound of their own.
+const QUIET = ['undo', 'shuffle', 'solution', 'menu', 'close', 'back',
+  'done'];
+function bindSounds() {
+  document.addEventListener('click', (ev) => {
+    const b = ev.target.closest && ev.target.closest('button');
+    if (!b || b.disabled || QUIET.includes(b.id)) return;
+    if (b.id === 'm-restart' && b.classList.contains('confirm')) return;
+    play(b.closest('.levelrow') ? 'level' : 'click');
+  }, true);
 }
 
 function registerWorker() {
@@ -1022,6 +1066,8 @@ function loadPlugins() {
 
 function init() {
   applyLook(currentLook());
+  initSound(store.settings);
+  bindSounds();
   bindBoard();
   $('menu').onclick = showMenu;
   $('go-daily').onclick = () => start('daily');
