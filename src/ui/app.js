@@ -182,10 +182,13 @@ function showFocus(cell) {
 }
 
 // --- drag handle -------------------------------------------------------
-// A soft line from the pivot to the finger. Two small straight arrows
-// sit at the finger end, at right angles to the line, one per turning
-// direction.
+// Pressing a ball pops up a handle pointing straight up, HANDLE_BALLS
+// ball radii long. Moving the finger drags the handle's tip by the same
+// offset, so the tip's angle around the ball turns the ring and the
+// handle can grow or shrink. Two small straight arrows sit at the tip,
+// at right angles to the handle, one per turning direction.
 const SVGNS = 'http://www.w3.org/2000/svg';
+const HANDLE_BALLS = 4; // initial handle length, in ball radii
 const ARROW_LEN = 0.42; // length of each small arrow, in cells
 const ARROW_GAP = 0.16; // gap between the finger and each arrow, in cells
 
@@ -216,6 +219,13 @@ function makeHandle(cx, cy, cellPx) {
   layer.appendChild(svg);
   requestAnimationFrame(() => svg.classList.add('on'));
   game.handle = { svg, line, cw, ccw, cx, cy, cellPx };
+}
+
+// Initial handle length in pixels for a cell of cellPx.
+function handleLength(cellPx) {
+  const css = getComputedStyle(document.documentElement);
+  const scale = parseFloat(css.getPropertyValue('--ball-scale')) || 0.84;
+  return HANDLE_BALLS * scale * cellPx / 2;
 }
 
 // Place the two small arrows at the finger: straight, at right angles
@@ -249,7 +259,7 @@ function placeArrows(h, x, y) {
   set(h.ccw, -1);
 }
 
-function moveHandle(x, y, theta) {
+function moveHandle(x, y) {
   const h = game.handle;
   if (!h) return;
   h.line.setAttribute('x2', x);
@@ -346,6 +356,13 @@ function tapInput(r, c) {
 }
 const DOUBLE_WAIT = 255;
 
+// Point that drives the drag: the handle tip in drag mode, else the
+// finger itself.
+function at(press, ev) {
+  const t = press.tip;
+  return t ? [ev.clientX + t.dx, ev.clientY + t.dy] : [ev.clientX, ev.clientY];
+}
+
 function bindBoard() {
   const layer = $('hits');
   let press = null;
@@ -378,14 +395,22 @@ function bindBoard() {
     const rect = ev.target.closest('.hit').getBoundingClientRect();
     const g = createDrag({ x: rect.left + rect.width / 2,
       y: rect.top + rect.height / 2 }, rect.width);
-    dragStart(g, ev.clientX, ev.clientY);
     press = { cell, id: ev.pointerId, g, mouse, t0: performance.now() };
+    if (controlMode() === 'drag') {
+      // The handle tip starts straight above the ball; the finger then
+      // moves it by its own offset from where it pressed.
+      press.tip = { x: g.centre.x, y: g.centre.y - handleLength(rect.width),
+        dx: g.centre.x - ev.clientX,
+        dy: g.centre.y - handleLength(rect.width) - ev.clientY };
+    }
+    dragStart(g, ...at(press, ev));
     try { layer.setPointerCapture(ev.pointerId); } catch (err) { /* ok */ }
     showFocus(cell);
     const lr = layer.getBoundingClientRect();
     if (controlMode() === 'drag') {
       makeHandle(g.centre.x - lr.left, g.centre.y - lr.top, rect.width);
       press.lr = lr;
+      moveHandle(press.tip.x - lr.left, press.tip.y - lr.top);
     } else if (controlMode() === 'hold') {
       press.holdTimer = setTimeout(() => {
         if (press && press.id === ev.pointerId && isTap(press.g)) {
@@ -399,11 +424,9 @@ function bindBoard() {
   });
   layer.addEventListener('pointermove', (ev) => {
     if (!press || press.id !== ev.pointerId) return;
-    dragMove(press.g, ev.clientX, ev.clientY);
-    if (press.lr) {
-      moveHandle(ev.clientX - press.lr.left, ev.clientY - press.lr.top,
-        press.g.theta);
-    }
+    const [x, y] = at(press, ev);
+    dragMove(press.g, x, y);
+    if (press.lr) moveHandle(x - press.lr.left, y - press.lr.top);
     if (controlMode() !== 'drag' && isTap(press.g)) return;
     if (press.g.theta === 0 && !press.spun) return;
     press.spun = true;
@@ -423,7 +446,7 @@ function bindBoard() {
     drop();
     killHandle();
     const [r, c] = p.cell;
-    if (!cancel) dragMove(p.g, ev.clientX, ev.clientY);
+    if (!cancel) dragMove(p.g, ...at(p, ev));
     const k = cancel ? 0 : dragTurns(p.g);
     if (!cancel && p.g.theta === 0 && isTap(p.g)) {
       const mode = controlMode();
