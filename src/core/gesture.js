@@ -3,7 +3,9 @@
 // A press starts on a ring centre. Once the finger is a little way from
 // the centre, its angle around the centre drives the ring one to one
 // (theta, in radians, positive = clockwise on screen). Near the centre
-// the angle is unstable, so the ring simply holds still there. On
+// the angle is unstable, so the ring holds still there; when the finger
+// comes out again, the ring catches up by the shorter way to the new
+// angle, so ring and handle always point the same way. On
 // release the ring snaps to the nearest quarter turn, the only
 // rotations that keep the board valid.
 
@@ -33,10 +35,7 @@ export function dragMove(g, x, y) {
   const dy = y - g.centre.y;
   const d = Math.hypot(dx, dy);
   const limit = (g.prev === null ? START : STOP) * g.cell;
-  if (d < limit) {
-    g.prev = null;
-    return g;
-  }
+  if (d < limit) return g; // keep prev: catch up when leaving the centre
   const a = Math.atan2(dy, dx);
   if (g.prev !== null) {
     let step = a - g.prev;
