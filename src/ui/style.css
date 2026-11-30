@@ -81,8 +81,12 @@ h1 {
 .spin .ball { width: calc(100% / 3); height: calc(100% / 3); }
 .hits { pointer-events: auto; }
 .hit { cursor: pointer; }
-.focus { position: absolute; width: calc(300% / 7); height: calc(300% / 7);
-  border: 2.5px solid var(--twist); border-radius: calc(100% / 6); opacity: .7;
+/* The frame's stroke is centred on the cell edges, halfway between
+   neighbouring balls; its corners follow the corner slots. */
+.focus { position: absolute; margin: -1.25px;
+  width: calc(300% / 7 + 2.5px); height: calc(300% / 7 + 2.5px);
+  border: 2.5px solid var(--twist); opacity: .7;
+  border-radius: calc((100% - 2.5px) / 6 + 1.25px);
   pointer-events: none; }
 .focus[hidden] { display: none; }
 .hit.ok:active { background: rgba(255, 255, 255, .15); border-radius: 50%; }
