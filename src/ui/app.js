@@ -184,9 +184,9 @@ function showFocus(cell) {
 // --- drag handle -------------------------------------------------------
 // A soft line from the pivot to the finger. Two small straight arrows
 // sit at the finger end, at right angles to the line, one per turning
-// direction. The arrow for the current direction lights up.
+// direction.
 const SVGNS = 'http://www.w3.org/2000/svg';
-const ARROW_LEN = 0.42; // arc length of each small arrow, in cells
+const ARROW_LEN = 0.42; // length of each small arrow, in cells
 const ARROW_GAP = 0.16; // gap between the finger and each arrow, in cells
 
 function svgEl(name, attrs) {
@@ -255,8 +255,6 @@ function moveHandle(x, y, theta) {
   h.line.setAttribute('x2', x);
   h.line.setAttribute('y2', y);
   placeArrows(h, x, y);
-  h.cw.classList.toggle('hot', theta > 0.08);
-  h.ccw.classList.toggle('hot', theta < -0.08);
 }
 
 function killHandle() {

@@ -196,9 +196,7 @@ header { width: 100%; }
   stroke-linecap: round; }
 .handle .h-dot { fill: var(--accent); opacity: .5; }
 .handle .h-arrow path { fill: none; stroke: var(--accent); stroke-width: 3.5;
-  stroke-linecap: round; stroke-linejoin: round; opacity: .28;
-  transition: opacity .15s ease, stroke-width .15s ease; }
-.handle .h-arrow.hot path { opacity: .95; stroke-width: 5; }
+  stroke-linecap: round; stroke-linejoin: round; opacity: .35; }
 .focus { transition: opacity .15s; }
 .focus.hold { border-style: dashed; opacity: 1; }
 
