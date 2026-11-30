@@ -16,7 +16,7 @@
     U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
     U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
-:root { --twist: #2b7de9; --font: 'Baloo 2', 'Helvetica Neue', Arial, sans-serif; }
+:root { --twist: #2e9e4f; --font: 'Baloo 2', 'Helvetica Neue', Arial, sans-serif; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body {
   margin: 0; height: 100%; background: var(--bg); color: var(--text);
