@@ -153,6 +153,8 @@ function animateRing(r, c, from, to, ms, ease, done) {
 function buildHits() {
   const layer = $('hits');
   layer.textContent = '';
+  sel = null;
+  game.handle = null;
   const focus = document.createElement('div');
   focus.id = 'focus';
   focus.className = 'focus';
@@ -182,11 +184,12 @@ function showFocus(cell) {
 }
 
 // --- drag handle -------------------------------------------------------
-// Pressing a ball pops up a handle pointing straight up, HANDLE_BALLS
-// ball radii long. Moving the finger drags the handle's tip by the same
-// offset, so the tip's angle around the ball turns the ring and the
-// handle can grow or shrink. Two small straight arrows sit at the tip,
-// at right angles to the handle, one per turning direction.
+// Tapping a ball selects it and pops up a handle pointing straight up,
+// HANDLE_BALLS ball radii long. The handle stays after the finger lifts.
+// Grabbing its tip and dragging turns the ring by the tip's angle around
+// the ball; the handle can grow or shrink on the way. Letting go snaps
+// the ring and removes the handle. Two small straight arrows sit at the
+// tip, at right angles to the handle, one per turning direction.
 const SVGNS = 'http://www.w3.org/2000/svg';
 const HANDLE_BALLS = 4; // initial handle length, in ball radii
 const ARROW_LEN = 0.42; // length of each small arrow, in cells
@@ -264,6 +267,8 @@ function moveHandle(x, y) {
   if (!h) return;
   h.line.setAttribute('x2', x);
   h.line.setAttribute('y2', y);
+  h.tx = x;
+  h.ty = y;
   placeArrows(h, x, y);
 }
 
@@ -273,16 +278,6 @@ function killHandle() {
   game.handle = null;
   h.svg.classList.remove('on');
   setTimeout(() => h.svg.remove(), 260);
-}
-
-function dragHint(cell) {
-  showFocus(cell);
-  setTimeout(() => showFocus(null), 350);
-  const n = store.settings.dragHints || 0;
-  if (n >= 3) return;
-  store.settings.dragHints = n + 1;
-  save(store);
-  toast('Drag around the ring');
 }
 
 function updateButtons() {
@@ -356,6 +351,34 @@ function tapInput(r, c) {
 }
 const DOUBLE_WAIT = 255;
 
+// Selected ball in drag mode: { cell, cellPx }, or null.
+let sel = null;
+
+function selectBall(cell, rect) {
+  const lr = $('hits').getBoundingClientRect();
+  const cx = rect.left + rect.width / 2 - lr.left;
+  const cy = rect.top + rect.height / 2 - lr.top;
+  makeHandle(cx, cy, rect.width);
+  moveHandle(cx, cy - handleLength(rect.width));
+  sel = { cell, cellPx: rect.width };
+  showFocus(cell);
+}
+
+function deselect() {
+  sel = null;
+  killHandle();
+  showFocus(null);
+}
+
+// True when the event lands on the handle tip of the selected ball.
+function onTip(ev) {
+  const h = game.handle;
+  if (!sel || !h) return false;
+  const lr = $('hits').getBoundingClientRect();
+  return Math.hypot(ev.clientX - lr.left - h.tx, ev.clientY - lr.top - h.ty)
+    < h.cellPx * 0.6;
+}
+
 // Point that drives the drag: the handle tip in drag mode, else the
 // finger itself.
 function at(press, ev) {
@@ -377,10 +400,34 @@ function bindBoard() {
     const f = $('focus');
     if (f) f.classList.remove('hold');
   };
+  // Grabbing the handle tip comes first: the tip can sit over another
+  // ball or even outside the board.
+  window.addEventListener('pointerdown', (ev) => {
+    if (controlMode() !== 'drag' || !onTip(ev)) return;
+    const mouse = ev.pointerType === 'mouse';
+    if (mouse && ev.button !== 0) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (game.session.solved()) return;
+    drop();
+    if (game.anim) game.anim.finish();
+    const h = game.handle;
+    const lr = layer.getBoundingClientRect();
+    const g = createDrag({ x: lr.left + h.cx, y: lr.top + h.cy }, sel.cellPx);
+    press = { cell: sel.cell, id: ev.pointerId, g, mouse, lr, grab: true,
+      t0: performance.now(),
+      tip: { dx: lr.left + h.tx - ev.clientX, dy: lr.top + h.ty - ev.clientY } };
+    dragStart(g, ...at(press, ev));
+    try { layer.setPointerCapture(ev.pointerId); } catch (err) { /* ok */ }
+    showFocus(sel.cell);
+  }, true);
   layer.addEventListener('pointerdown', (ev) => {
     ev.preventDefault();
     const cell = cellOf(ev);
-    if (!cell) return;
+    if (!cell) {
+      if (controlMode() === 'drag') deselect();
+      return;
+    }
     // A lost pointer-up must not freeze the board: replace stale presses.
     drop();
     const mouse = ev.pointerType === 'mouse';
@@ -393,25 +440,22 @@ function bindBoard() {
     if (game.session.solved()) return;
     if (game.anim) game.anim.finish();
     const rect = ev.target.closest('.hit').getBoundingClientRect();
+    if (controlMode() === 'drag') {
+      // Tap selects the ball (or unselects it when tapped again).
+      if (sel && sel.cell[0] === cell[0] && sel.cell[1] === cell[1]) {
+        deselect();
+      } else {
+        selectBall(cell, rect);
+      }
+      return;
+    }
     const g = createDrag({ x: rect.left + rect.width / 2,
       y: rect.top + rect.height / 2 }, rect.width);
     press = { cell, id: ev.pointerId, g, mouse, t0: performance.now() };
-    if (controlMode() === 'drag') {
-      // The handle tip starts straight above the ball; the finger then
-      // moves it by its own offset from where it pressed.
-      press.tip = { x: g.centre.x, y: g.centre.y - handleLength(rect.width),
-        dx: g.centre.x - ev.clientX,
-        dy: g.centre.y - handleLength(rect.width) - ev.clientY };
-    }
     dragStart(g, ...at(press, ev));
     try { layer.setPointerCapture(ev.pointerId); } catch (err) { /* ok */ }
     showFocus(cell);
-    const lr = layer.getBoundingClientRect();
-    if (controlMode() === 'drag') {
-      makeHandle(g.centre.x - lr.left, g.centre.y - lr.top, rect.width);
-      press.lr = lr;
-      moveHandle(press.tip.x - lr.left, press.tip.y - lr.top);
-    } else if (controlMode() === 'hold') {
+    if (controlMode() === 'hold') {
       press.holdTimer = setTimeout(() => {
         if (press && press.id === ev.pointerId && isTap(press.g)) {
           press.held = true;
@@ -444,21 +488,20 @@ function bindBoard() {
     const p = press;
     clearTimeout(p.holdTimer);
     drop();
-    killHandle();
     const [r, c] = p.cell;
     if (!cancel) dragMove(p.g, ...at(p, ev));
     const k = cancel ? 0 : dragTurns(p.g);
+    if (p.grab && !cancel && p.g.theta === 0 && isTap(p.g)) {
+      showFocus(p.cell); // tip touched but not moved: keep the handle
+      return;
+    }
+    if (p.grab) deselect();
     if (!cancel && p.g.theta === 0 && isTap(p.g)) {
       const mode = controlMode();
       if (mode === 'hold') {
         doTwist(r, c, holdDirection(performance.now() - p.t0));
       } else if (mode === 'tap2') {
         tapInput(r, c);
-      } else if (p.mouse) {
-        // Mouse: left click is counter-clockwise. Touch: just a hint.
-        doTwist(r, c, CCW);
-      } else {
-        dragHint(p.cell);
       }
       return;
     }
@@ -494,10 +537,10 @@ function bindBoard() {
 // --- screens -----------------------------------------------------------
 
 const HINTS = [
-  'One ball is off its ring. Press the ball between the red one and the '
-    + 'ring, then drag around it.',
-  'Drag around a ball to turn the eight around it. Let go and they '
-    + 'snap to a quarter turn. Match the faint rings.',
+  'One ball is off its ring. Tap the ball between the red one and the '
+    + 'ring, then drag its handle around it.',
+  'Tap a ball and drag its handle around to turn the eight around it. '
+    + 'Let go and they snap to a quarter turn. Match the faint rings.',
   'Turn as far as you like: half a turn or more still counts as one '
     + 'move, and so does turning the same ring again.',
   'Undo takes back a move. Hold Solution to see the solved board.',
@@ -693,14 +736,14 @@ function showStats() {
 
 function showHelp() {
   sheet(`<h2>How to play</h2>
-    <p>Press a ball in the middle of the board and drag around it: the
-    eight balls around it follow your finger. Let go and they snap to the
-    nearest quarter turn. Let go near where you started to cancel.</p>
+    <p>Tap a ball in the middle of the board: a handle pops up. Drag the
+    end of the handle around the ball and the eight balls around it
+    follow. Let go and they snap to the nearest quarter turn. Tap the
+    ball again, or another ball, to change your mind.</p>
     <p>Turn as far as you like. One ring turned any amount is one move,
     and turning the same ring again keeps it the same move. Turn it back
     to the start and the move disappears.</p>
-    <p>On a computer: left click turns counter-clockwise, right click
-    clockwise. Dragging works too. The Controls setting in the menu offers tap and double-tap or tap and hold instead.</p>
+    <p>On a computer: right click turns clockwise. The Controls setting in the menu offers tap and double-tap or tap and hold instead.</p>
     <p>Make the board match the faint rings. Fewer moves is a better
     score. Undo takes a move back.</p>
     <p>A new daily puzzle appears at midnight.</p>
@@ -715,7 +758,7 @@ function showHelp() {
 }
 
 const CONTROL_LABELS = {
-  drag: ['Drag', 'Press a ball and drag around it'],
+  drag: ['Handle', 'Tap a ball, then drag its handle'],
   tap2: ['Tap and double-tap', 'Tap turns clockwise, double-tap counter-clockwise'],
   hold: ['Tap and hold', 'Tap turns clockwise, press and hold counter-clockwise'],
 };
