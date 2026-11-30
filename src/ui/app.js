@@ -185,13 +185,13 @@ function showFocus(cell) {
 
 // --- drag handle -------------------------------------------------------
 // Tapping a ball selects it and pops up a handle pointing straight up,
-// HANDLE_BALLS ball radii long. The handle stays after the finger lifts.
+// one cell long, ending on the centre of the ball above. The handle
+// stays after the finger lifts.
 // Grabbing its tip and dragging turns the ring by the tip's angle around
 // the ball; the handle can grow or shrink on the way. Letting go snaps
 // the ring and removes the handle. Two small straight arrows sit at the
 // tip, at right angles to the handle, one per turning direction.
 const SVGNS = 'http://www.w3.org/2000/svg';
-const HANDLE_BALLS = 4; // initial handle length, in ball radii
 const ARROW_LEN = 0.42; // length of each small arrow, in cells
 const ARROW_GAP = 0.34; // gap between the finger and each arrow, in cells
 
@@ -230,11 +230,10 @@ function makeHandle(cx, cy, cellPx) {
   game.handle = { svg, line, cw, ccw, knob, pulse, cx, cy, cellPx };
 }
 
-// Initial handle length in pixels for a cell of cellPx.
+// Initial handle length in pixels: one cell, so the knob starts on the
+// centre of the ball above.
 function handleLength(cellPx) {
-  const css = getComputedStyle(document.documentElement);
-  const scale = parseFloat(css.getPropertyValue('--ball-scale')) || 0.84;
-  return HANDLE_BALLS * scale * cellPx / 2;
+  return cellPx;
 }
 
 // Place the two small arrows at the finger: straight, at right angles
