@@ -6,6 +6,7 @@ A daily twisting puzzle. Plain HTML, CSS and JavaScript (ES modules).
   puzzle generation, share text, stats, move-list replay.
 - `src/modes.js` mode registry (daily, practice, tutorial).
 - `src/ui/` rendering, input, themes (data), storage.
+  `background.js` is the animated twisting-balls canvas (menu toggle).
 - `test/` unit tests: `node --test test/*.test.js`.
 - `./launch.sh [port]` serves the game locally.
 

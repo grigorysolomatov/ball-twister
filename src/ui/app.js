@@ -15,6 +15,7 @@ import { getMode } from '../modes.js';
 import { PART_ORDER, PARTS, PRESETS, applyLook, isUnlocked,
   resolveLook } from './themes.js';
 import { load, save } from './storage.js';
+import { createBackground } from './background.js';
 import { initSound, isMuted, play, setMuted } from './sound.js';
 import { CONTROLS, HOLD_MS, QUARTER, createDrag, createTaps, dragMove,
   dragStart, dragTurns, holdDirection, isTap, tapDue, tapUp }
@@ -29,6 +30,7 @@ const params = new URLSearchParams(location.search);
 
 const store = load();
 const ctx = { now: () => fakeNow() || new Date(), step: 0, counter: 0 };
+let bg = { enabled: false, set() {} }; // replaced in init()
 const game = { mode: null, level: null, session: null, balls: [], t0: 0 };
 
 // ?day=YYYY-MM-DD plays another date, handy for checking the week.
@@ -997,6 +999,7 @@ function showMenu() {
     <button id="m-custom">Customize</button>
     <button id="m-controls">Controls</button>
     <button id="m-sound">Sound: ${isMuted() ? 'Off' : 'On'}</button>
+    <button id="m-bg">Animated background: ${bg.enabled ? 'On' : 'Off'}</button>
     ${inPlay ? `<button id="m-restart" ${canRestart ? '' : 'disabled'}>`
       + 'Restart</button>' : ''}
     ${game.page !== 'start'
@@ -1012,6 +1015,13 @@ function showMenu() {
       setMuted(!store.settings.sound);
       save(store);
       ev.target.textContent = `Sound: ${isMuted() ? 'Off' : 'On'}`;
+    };
+    c.querySelector('#m-bg').onclick = (ev) => {
+      store.settings.animatedBg = !bg.enabled;
+      bg.set(store.settings.animatedBg);
+      save(store);
+      ev.target.textContent
+        = `Animated background: ${bg.enabled ? 'On' : 'Off'}`;
     };
     const st = c.querySelector('#m-start');
     if (st) st.onclick = showStart;
@@ -1066,6 +1076,7 @@ function loadPlugins() {
 
 function init() {
   applyLook(currentLook());
+  bg = createBackground({ enabled: store.settings.animatedBg !== false });
   initSound(store.settings);
   bindSounds();
   bindBoard();
