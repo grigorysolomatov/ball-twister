@@ -12,3 +12,11 @@ Consequences for design:
 - Motion is purposeful and machine-like: calm, steady, memoryless (Poisson
   twist timing), never decorative or cute.
 - No UI text, tutorial or store copy states this theme outright.
+
+## Learning a common language (2026-12-02)
+
+The player is learning to communicate with the grid. The shared vocabulary
+is two-sided: human pictograms (the picture levels made for humans) and
+symbols the organism itself uses. Finding a common language is the joint
+task, in the spirit of the film Arrival. Still implicit: shown through
+level content and progression, never explained in text.
