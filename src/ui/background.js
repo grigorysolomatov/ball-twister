@@ -8,13 +8,15 @@
 const DARK_SHARE = 0.25; // about a quarter of the balls are the dark colour
 const easeOutQuint = (t) => 1 - (1 - t) ** 5;
 
-// Pace per page: gap between twists (ms), twist length (ms), canvas
+// Pace per page: twists per second (Poisson: exponential waits, so
+// twists clump and pause like buses), twist length (ms), canvas
 // opacity, how many may run together. Play stays calm.
 const PACE = {
-  start: { gap: [380, 900], ms: 800, alpha: 1, max: 4 },
-  levels: { gap: [1500, 2800], ms: 900, alpha: 0.7, max: 2 },
-  play: { gap: [3000, 5000], ms: 1000, alpha: 0.4, max: 1 },
+  start: { rate: 1, ms: 800, alpha: 1, max: 4 },
+  levels: { rate: 0.5, ms: 900, alpha: 0.7, max: 2 },
+  play: { rate: 0.25, ms: 1000, alpha: 0.4, max: 1 },
 };
+const expWait = (rate) => (-Math.log(1 - Math.random()) / rate) * 1000;
 
 const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 const hex = (rgb) => `rgb(${rgb.join(',')})`;
@@ -216,17 +218,7 @@ export function createBackground({ enabled = true } = {}) {
     timer = setTimeout(() => {
       twist();
       schedule(false);
-    }, first ? rnd(150, 400) : rnd(...pace.gap));
-  }
-
-  // Several twists spread over the screen shortly after load or a page
-  // change, so the idea reads at once.
-  function burst() {
-    const pace = PACE[page] || PACE.start;
-    for (let i = 0; i < pace.max; i++) {
-      setTimeout(() => on && !document.hidden && !still.matches && twist(),
-        i * 260 + rnd(0, 120));
-    }
+    }, expWait(pace.rate));
   }
 
   function applyPage() {
@@ -249,7 +241,6 @@ export function createBackground({ enabled = true } = {}) {
     build();
     draw(performance.now());
     schedule(true);
-    if (!still.matches) burst();
   }
 
   let resizeT = 0;
@@ -267,7 +258,7 @@ export function createBackground({ enabled = true } = {}) {
   document.addEventListener('bt:page', (ev) => {
     page = ev.detail;
     applyPage();
-    if (on) { schedule(true); if (!still.matches) burst(); }
+    if (on) schedule(true);
   });
   still.addEventListener && still.addEventListener('change', refresh);
   // Theme changes set CSS variables on <html>; recolour when --bg moves.
