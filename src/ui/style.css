@@ -227,6 +227,8 @@ header { width: 100%; }
 .focus { transition: opacity .15s; }
 .focus.hold { border-style: dashed; opacity: 1; }
 
+.page.pan-hold { opacity: 0; animation: none; }
+.page.pan-fade { transition: opacity .4s ease; }
 .page.enter { animation: pagein .2s ease both; }
 @keyframes pagein { from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; } }

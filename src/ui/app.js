@@ -30,7 +30,9 @@ const params = new URLSearchParams(location.search);
 
 const store = load();
 const ctx = { now: () => fakeNow() || new Date(), step: 0, counter: 0 };
-let bg = { enabled: false, set() {} }; // replaced in init()
+let bg = { enabled: false, set() {}, release() {}, panAway() {},
+  panIn() { return null; } }; // replaced in init()
+let panToken = 0;
 const game = { mode: null, level: null, session: null, balls: [], t0: 0 };
 
 // ?day=YYYY-MM-DD plays another date, handy for checking the week.
@@ -626,11 +628,30 @@ function start(modeId, level) {
   $('undo').parentNode.style.display = preview ? 'none' : '';
   closeSheet();
   $('board').classList.remove('solved');
-  showPage('play');
+  // Level start: the board is pasted into the background grid and the
+  // camera pans to it before the real board takes over.
+  const fromPlay = game.page === 'play';
+  if (fromPlay) bg.release(null);
+  const panning = bg.enabled && !!game.session;
+  const pg = $('play');
+  if (panning) pg.classList.add('pan-hold');
+  showPage('play', panning);
   renderStatic();
   renderBalls();
   buildHits();
   updateButtons();
+  if (panning) {
+    const token = ++panToken;
+    const run = bg.panIn(game.session.board);
+    const land = (ran) => {
+      if (token !== panToken) return;
+      if (ran === false) pg.classList.add('enter');
+      pg.classList.add('pan-fade');
+      pg.classList.remove('pan-hold');
+      setTimeout(() => pg.classList.remove('pan-fade'), 450);
+    };
+    if (run) run.then(land); else land(null);
+  }
   document.dispatchEvent(new CustomEvent('bt:play', { detail: modeId }));
 }
 
@@ -922,11 +943,17 @@ function currentLook() {
 
 // --- pages and menu ----------------------------------------------------
 
-function showPage(id) {
+function showPage(id, quiet) {
+  if (game.page === 'play' && id !== 'play' && game.session) {
+    // The finished board stays behind in the grid; the camera drifts on.
+    bg.panAway(game.session.board);
+  }
   for (const p of ['start', 'levels', 'play']) $(p).hidden = p !== id;
   $(id).classList.remove('enter');
-  void $(id).offsetWidth; // restart the fade-in
-  $(id).classList.add('enter');
+  if (!quiet) {
+    void $(id).offsetWidth; // restart the fade-in
+    $(id).classList.add('enter');
+  }
   game.page = id;
   document.dispatchEvent(new CustomEvent('bt:page', { detail: id }));
 }
@@ -1138,6 +1165,7 @@ function init() {
     level: () => game.level,
     session: () => game.session,
     lastShare: () => game.lastShare,
+    bg: () => bg,
     CW, CCW,
   };
 }
