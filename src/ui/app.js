@@ -315,6 +315,7 @@ function commitTurn(r, c, k, from, ms, ease) {
     if (turned && s.solved()) {
       $('board').classList.add('solved');
       play('solved');
+      bg.emerge();
       setTimeout(onSolved, 900);
     }
   });
@@ -650,11 +651,18 @@ function start(modeId, level) {
     const run = bg.panIn(game.session.board);
     const land = (ran) => {
       if (token !== panToken) return;
-      bg.settle();
+      // Keep the canvas copy of the board under the real one until the
+      // page has fully faded in (dropping it early made the board
+      // flicker), then let the border ring sink.
       if (ran === false) pg.classList.add('enter');
       pg.classList.add('pan-fade');
       pg.classList.remove('pan-hold');
-      setTimeout(() => pg.classList.remove('pan-fade'), 450);
+      setTimeout(() => {
+        pg.classList.remove('pan-fade');
+        if (token !== panToken) return;
+        bg.settle();
+        bg.submerge();
+      }, 450);
     };
     if (run) run.then(land); else land(null);
   }

@@ -19,6 +19,8 @@ const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t
   : 1 - ((-2 * t + 2) ** 3) / 2);
 const BOARD = 7; // cells per board side (core/board.js SIZE)
 const PAN_MS = 1000;
+const SINK_MS = 2600; // border ring slowly sinks at level start
+const RISE_MS = 1400; // and rises again on a win
 const key = (r, c) => (r + 32768) * 65536 + (c + 32768);
 
 // Pace per page: twists per second (Poisson: exponential waits, so
@@ -105,7 +107,8 @@ export function createBackground({ enabled = true } = {}) {
   // the rest of the grid at gridA. `hole`: the real board is on top, so
   // the canvas leaves the 7x7 empty (twists would show the stale copy).
   let boardSp = null; let redSp = null; let accSp = null;
-  let gridA = PACE.start.alpha; let ringA = 0; let held = 0; let heldT = 0;
+  let gridA = PACE.start.alpha; let ringA = 0; let held = 0;
+  let sinkT = false; let lastT0 = 0; let heldT = 0;
   let ghost = null; let hole = false; let lastT = 0;
   let active = []; let timer = 0; let raf = 0;
   const stats = { twists: 0, pans: 0 };
@@ -192,11 +195,8 @@ export function createBackground({ enabled = true } = {}) {
             ctx.drawImage(boardSp[get(r, c)], x, y - h, ballD, ballD);
             continue;
           }
-          // Border ring: the grid balls fade out, leaving a gap.
-          ctx.globalAlpha = gridA * (1 - ringA);
-          if (ctx.globalAlpha > 0.01) {
-            ctx.drawImage(sprites[get(r, c)], x, y - h, ballD, ballD);
-          }
+          // Border ring: the balls sink into the coffee (ringA 0..1).
+          sunk(sprites[get(r, c)], px(c), y);
           continue;
         }
         ctx.globalAlpha = gridA;
@@ -246,21 +246,47 @@ export function createBackground({ enabled = true } = {}) {
     if (p.done) p.done();
   }
 
+  // A ball sinking into the surface: it shrinks a little, slides down
+  // and the background colour closes over it until nothing is left.
+  function sunk(sp, cx, cy) {
+    const t = ringA * ringA * (3 - 2 * ringA); // smoothstep
+    if (t > 0.995) return;
+    const d = ballD * (1 - 0.3 * t);
+    ctx.globalAlpha = gridA;
+    ctx.drawImage(sp, cx - d / 2, cy - d / 2 + ballD * 0.08 * t, d, d);
+    if (t > 0.005) {
+      ctx.globalAlpha = gridA * t;
+      ctx.fillStyle = getBg();
+      ctx.beginPath();
+      ctx.arc(cx, cy + ballD * 0.08 * t, d / 2 + 1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  let bgCss = '';
+  const getBg = () => bgCss
+    || (bgCss = getComputedStyle(root).getPropertyValue('--bg').trim());
+
   // Ease grid opacity, ring opacity and the held (accent) tint.
   function easeFx(now) {
     const k = 1 - Math.exp(-Math.min(100, now - (lastT || now)) / 140);
     lastT = now;
     const step = (v, t) => (Math.abs(t - v) < 0.01 ? t : v + (t - v) * k);
+    const dt = Math.min(100, now - (lastT0 || now));
+    lastT0 = now;
     gridA = step(gridA, gridTarget());
-    ringA = step(ringA, prot ? 1 : 0);
+    const rt = prot && sinkT ? 1 : 0;
+    ringA = rt > ringA ? Math.min(rt, ringA + dt / SINK_MS)
+      : Math.max(rt, ringA - dt / RISE_MS);
     held = step(held, heldT);
     if (!prot && ghost && ringA === 0) ghost = null;
-    const busy = gridA !== gridTarget() || ringA !== (prot ? 1 : 0)
+    if (!busy0()) lastT0 = 0;
+    const busy = gridA !== gridTarget() || ringA !== rt
       || held !== heldT;
     if (!busy) lastT = 0;
     return busy;
   }
 
+  const busy0 = () => ringA !== (prot && sinkT ? 1 : 0);
   const gridTarget = () => (pan ? 1 : (PACE[page] || PACE.start).alpha);
 
   function kick() {
@@ -392,7 +418,7 @@ export function createBackground({ enabled = true } = {}) {
     }
     if (prot) { ghost = { r0: prot.r0, c0: prot.c0 }; kick(); }
     prot = null;
-    hole = false;
+    hole = false; sinkT = false;
   }
 
   // The real board is now drawn over the grid: stop drawing the pasted
@@ -425,7 +451,7 @@ export function createBackground({ enabled = true } = {}) {
     const c0 = Math.round(camU + dx / cell
       + (rect.x + rect.cell / 2 - W / 2) / cell);
     prot = { r0, c0 };
-    ghost = null; hole = false; ringA = 1;
+    ghost = null; hole = false; ringA = 0; sinkT = false;
     for (let i = 0; i < board.length; i++) {
       put(r0 + Math.floor(i / BOARD), c0 + (i % BOARD), board[i] ? 1 : 0);
     }
@@ -488,7 +514,7 @@ export function createBackground({ enabled = true } = {}) {
     if (hex(c.light) === hex(lastBg.light) && hex(c.dark) === hex(lastBg.dark)) {
       return;
     }
-    lastBg = c;
+    lastBg = c; bgCss = '';
     if (on) { paintSprites(); draw(performance.now()); }
   }).observe(root, { attributes: true, attributeFilter: ['style'] });
 
@@ -498,6 +524,9 @@ export function createBackground({ enabled = true } = {}) {
   return {
     stats,
     panIn, panAway, release, settle,
+    // Border ring sinks below the surface (level start) or rises (win).
+    submerge() { sinkT = true; hole = true; kick(); },
+    emerge() { sinkT = false; kick(); },
     get enabled() { return on; },
     get panning() { return !!pan; },
     cancelPan() { finishPan(); },
