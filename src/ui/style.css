@@ -53,11 +53,15 @@ h1 {
   text-align: center; min-height: 36px; max-width: 320px; }
 
 .board {
-  position: relative; width: min(100%, 342px, 46vh);
+  position: relative; width: var(--board-w, min(100%, 342px, 46vh));
   aspect-ratio: 1; border-radius: 20px; padding: 8px;
-  background: var(--board); box-shadow: var(--board-shadow);
+  /* One cell of room for the red border ring drawn on the grid. */
+  margin: var(--cell, 0px) 0;
+  /* Grid look: no panel, the board is a region of the background grid. */
+  background: var(--board-live); box-shadow: var(--board-live-shadow);
   touch-action: none;
 }
+.bg-off .board { background: var(--board); box-shadow: var(--board-shadow); }
 .layer { position: absolute; inset: 8px; }
 .ring, .ball, .hit {
   position: absolute; width: calc(100% / 7); height: calc(100% / 7);
@@ -66,6 +70,7 @@ h1 {
 .ring i {
   position: absolute; inset: 0; border-radius: 50%;
   border: 2.5px solid; opacity: .45;
+  box-shadow: 0 0 0 1px var(--ring-edge, transparent);
 }
 .ball i {
   position: absolute; inset: calc((1 - var(--ball-scale)) * 50%);
@@ -75,7 +80,9 @@ h1 {
 .c0 i { background: var(--ball0); }
 .c1 i { background: var(--ball1); }
 .peek { opacity: 0; transition: opacity .12s; pointer-events: none;
-  background: var(--board); border-radius: 20px; inset: 0; padding: 8px; }
+  /* Opaque tint: hides the live balls and reads as the target region. */
+  background: color-mix(in srgb, var(--accent) 9%, var(--bg));
+  border-radius: 20px; inset: 0; padding: 8px; }
 .peek .inner { position: relative; width: 100%; height: 100%; }
 .peek.on { opacity: 1; }
 /* Solution preview reads as the target, not the play state. */

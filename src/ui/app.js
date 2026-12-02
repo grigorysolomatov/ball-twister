@@ -573,7 +573,10 @@ function bindBoard() {
   $('undo').onclick = doUndo;
   $('shuffle').onclick = doShuffle;
   const eye = $('solution');
-  const peek = (on) => $('peek').classList.toggle('on', on);
+  const peek = (on) => {
+    $('peek').classList.toggle('on', on);
+    document.dispatchEvent(new CustomEvent('bt:peek', { detail: on }));
+  };
   eye.addEventListener('pointerdown', (ev) => {
     ev.preventDefault();
     peek(true);
@@ -647,6 +650,7 @@ function start(modeId, level) {
     const run = bg.panIn(game.session.board);
     const land = (ran) => {
       if (token !== panToken) return;
+      bg.settle();
       if (ran === false) pg.classList.add('enter');
       pg.classList.add('pan-fade');
       pg.classList.remove('pan-hold');

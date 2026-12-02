@@ -5,29 +5,36 @@
 // The files are self-hosted (see @font-face in style.css).
 export const FONT = "'Baloo 2', 'Helvetica Neue', Arial, sans-serif";
 
-// The neutral pair: soft off-white and soft charcoal, no tint. The
-// board balls use these at full strength; the background grid derives
-// from the same two (background.js bgColours).
-export const BALL_LIGHT = [240, 240, 240];
-export const BALL_DARK = [58, 58, 58];
-const NEUTRAL_A = 'radial-gradient(circle at 34% 28%,#fbfbfb 0 6%,#f5f5f5 18%,'
-  + '#f0f0f0 55%,#cfcfcf 100%)';
-const NEUTRAL_B = 'radial-gradient(circle at 34% 28%,#707070 0 6%,#4d4d4d 18%,'
-  + '#3a3a3a 55%,#262626 100%)';
-const NEUTRAL_BOARD = 'linear-gradient(135deg,#8f8f8f,#7f7f7f)';
+// The neutral pair: soft white and soft charcoal on a warm light page.
+// The play board is a region of the grid (no panel): its balls use
+// these at full strength; the grid outside derives from the same two,
+// fainter (background.js bgColours). BORDER_RED is the ring of grid
+// balls just outside the board: the part you cannot move.
+export const BALL_LIGHT = [251, 250, 247];
+export const BALL_DARK = [52, 51, 47];
+export const BORDER_RED = [200, 70, 60];
+const NEUTRAL_A = 'radial-gradient(circle at 34% 28%,#ffffff 0 6%,#fbfaf7 18%,'
+  + '#f6f4ef 55%,#d3cec3 100%)';
+const NEUTRAL_B = 'radial-gradient(circle at 34% 28%,#6b6964 0 6%,#48463f 18%,'
+  + '#34332f 55%,#1f1e1b 100%)';
+// Only used as the level-preview tile and when the animated grid is off.
+const NEUTRAL_BOARD = 'linear-gradient(135deg,#ddd8cd,#d2ccbf)';
+const GRID_BOARD = 'linear-gradient(transparent,transparent)';
 
 export const THEMES = {
   neutral: {
     name: 'Neutral',
     vars: {
       '--font': FONT,
-      '--bg': '#e2e2e2', '--text': '#262626', '--muted': '#6e6e6e',
-      '--btn': '#d0d0d0', '--btn-text': '#262626', '--accent': '#3a3a3a',
+      '--bg': '#f1eee8', '--text': '#2a2824', '--muted': '#77726a',
+      '--btn': '#e2ded5', '--btn-text': '#2a2824', '--accent': '#3a3834',
       '--board': NEUTRAL_BOARD,
-      '--board-shadow': 'inset 0 2px 6px rgba(0,0,0,.28)',
+      '--board-shadow': 'inset 0 2px 6px rgba(40,32,20,.2)',
+      '--board-live': GRID_BOARD, '--board-live-shadow': 'none',
       '--ball0': NEUTRAL_A, '--ball1': NEUTRAL_B,
-      '--ball-shadow': '0 3px 4px rgba(0,0,0,.38)',
-      '--ring0': '#222', '--ring1': '#eee',
+      '--ball-shadow': '0 3px 4px rgba(40,32,20,.32)',
+      '--ring0': '#2a2824', '--ring1': '#fbfaf7',
+      '--ring-edge': 'rgba(40,32,20,.3)',
       '--ball-scale': '0.84', '--ball-radius': '50%',
     },
   },
@@ -125,8 +132,11 @@ export const PARTS = {
   board: {
     label: 'Board', var: '--board',
     options: [
-      { id: 'graphite', name: 'Graphite', css: NEUTRAL_BOARD,
-        vars: { '--board-shadow': 'inset 0 2px 6px rgba(0,0,0,.28)', '--ring0': '#222', '--ring1': '#eee' } },
+      { id: 'graphite', name: 'Grid (no panel)', css: NEUTRAL_BOARD,
+        vars: { '--board-shadow': 'inset 0 2px 6px rgba(40,32,20,.2)',
+          '--board-live': GRID_BOARD, '--board-live-shadow': 'none',
+          '--ring0': '#2a2824', '--ring1': '#fbfaf7',
+          '--ring-edge': 'rgba(40,32,20,.3)' } },
       { id: 'wood', name: 'Light wood', css: 'linear-gradient(135deg,#e9cfa4,#dcb985)',
         vars: { '--board-shadow': 'inset 0 2px 6px rgba(0,0,0,.12)', '--ring0': '#b89a70', '--ring1': '#5a3a22' } },
       { id: 'felt', name: 'Green felt', css: 'linear-gradient(135deg,#2f8a5a,#1f6e45)',
@@ -144,8 +154,8 @@ export const PARTS = {
   background: {
     label: 'Background', var: '--bg',
     options: [
-      { id: 'neutral', name: 'Neutral', css: '#e2e2e2',
-        vars: { '--text': '#262626', '--muted': '#6e6e6e', '--btn': '#d0d0d0', '--btn-text': '#262626', '--accent': '#3a3a3a' } },
+      { id: 'neutral', name: 'Neutral', css: '#f1eee8',
+        vars: { '--text': '#2a2824', '--muted': '#77726a', '--btn': '#e2ded5', '--btn-text': '#2a2824', '--accent': '#3a3834' } },
       { id: 'cream', name: 'Cream', css: '#f4ece0',
         vars: { '--text': '#3b2a20', '--muted': '#9b8573', '--btn': '#eadccb', '--btn-text': '#3b2a20', '--accent': '#d2643a' } },
       { id: 'grey', name: 'Paper', css: '#ededed',
@@ -201,7 +211,10 @@ export function resolveLook(look) {
 export function lookVars(look) {
   const l = resolveLook(look);
   const v = { '--font': FONT, '--ball-shadow': '0 3px 4px rgba(60,30,10,.35)',
-    '--ball-scale': '0.84', '--ball-radius': '50%' };
+    '--ball-scale': '0.84', '--ball-radius': '50%',
+    // Panel looks draw their own board; the grid look has none.
+    '--board-live': 'var(--board)', '--board-live-shadow': 'var(--board-shadow)',
+    '--ring-edge': 'transparent' };
   for (const part of PART_ORDER) {
     const o = findOption(part, l[part]);
     v[PARTS[part].var] = o.css;

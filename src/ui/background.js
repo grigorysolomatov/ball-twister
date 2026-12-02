@@ -11,7 +11,7 @@
 // level's board just off screen and pan so it lands exactly where the
 // play board is drawn (same cell size, same lattice phase).
 
-import { BALL_DARK, BALL_LIGHT } from './themes.js';
+import { BALL_DARK, BALL_LIGHT, BORDER_RED } from './themes.js';
 
 const DARK_SHARE = 0.25; // about a quarter of the balls are the dark colour
 const easeOutQuint = (t) => 1 - (1 - t) ** 5;
@@ -25,9 +25,9 @@ const key = (r, c) => (r + 32768) * 65536 + (c + 32768);
 // twists clump and pause like buses), twist length (ms), canvas
 // opacity, how many may run together. Play stays calm.
 const PACE = {
-  start: { rate: 1, ms: 800, alpha: 1, max: 4 },
+  start: { rate: 1, ms: 800, alpha: 0.85, max: 4 },
   levels: { rate: 0.5, ms: 900, alpha: 0.7, max: 2 },
-  play: { rate: 0.25, ms: 1000, alpha: 0.4, max: 1 },
+  play: { rate: 0.25, ms: 1000, alpha: 0.6, max: 1 },
 };
 const expWait = (rate) => (-Math.log(1 - Math.random()) / rate) * 1000;
 
@@ -41,13 +41,14 @@ function parseColour(s) {
   return [n >> 16, (n >> 8) & 255, n & 255];
 }
 
-// Muted pair derived from the page background: a barely-there light and
-// a soft charcoal, both close to the background in contrast.
+// Grid pair derived from the page background: the board's two colours
+// pulled a little towards the page (the canvas also draws them at part
+// opacity), so the board balls read as the foreground.
 export function bgColours(bg) {
   const rgb = parseColour(bg);
   const lum = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
   if (lum > 0.5) {
-    return { light: mix(rgb, BALL_LIGHT, 0.7), dark: mix(rgb, BALL_DARK, 0.3) };
+    return { light: mix(rgb, BALL_LIGHT, 0.8), dark: mix(rgb, BALL_DARK, 0.7) };
   }
   return { light: mix(rgb, BALL_LIGHT, 0.2), dark: mix(rgb, [0, 0, 0], 0.4) };
 }
@@ -70,10 +71,11 @@ function sprite(rgb, d, dpr) {
 }
 
 // Same cell size as the play board (style.css: .board width, 8px pad).
+// The board plus its one-cell border ring (9 cells) must fit the width.
 export function cellSize(w, h) {
-  const avail = Math.min(w, 430) - 40;
-  const board = Math.min(avail, 342, 0.46 * h);
-  return Math.max(14, (board - 16) / 7);
+  const byW = (Math.min(w, 430) - 16) / (BOARD + 2);
+  const byH = (0.46 * h - 16) / BOARD;
+  return Math.max(14, Math.min(byW, byH, (342 - 16) / BOARD));
 }
 
 export function createBackground({ enabled = true } = {}) {
@@ -96,6 +98,12 @@ export function createBackground({ enabled = true } = {}) {
   let prot = null; // pasted level region {r0, c0}: no twists inside
   let pan = null;
   let sprites = null; let ballD = 0;
+  // Board region (prot) draws in full colour, its border ring in red;
+  // the rest of the grid at gridA. `hole`: the real board is on top, so
+  // the canvas leaves the 7x7 empty (twists would show the stale copy).
+  let boardSp = null; let redSp = null; let accSp = null;
+  let gridA = PACE.start.alpha; let ringA = 0; let held = 0; let heldT = 0;
+  let ghost = null; let hole = false; let lastT = 0;
   let active = []; let timer = 0; let raf = 0;
   const stats = { twists: 0, pans: 0 };
 
@@ -120,7 +128,13 @@ export function createBackground({ enabled = true } = {}) {
     W = window.innerWidth; H = window.innerHeight;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     cell = cellSize(W, H);
+    setCell();
     setBall();
+  }
+
+  function setCell() {
+    root.style.setProperty('--cell', `${cell}px`);
+    root.style.setProperty('--board-w', `${cell * BOARD + 16}px`);
   }
 
   function setBall() {
@@ -133,6 +147,10 @@ export function createBackground({ enabled = true } = {}) {
   function paintSprites() {
     const c = colours();
     sprites = [sprite(c.light, ballD, dpr), sprite(c.dark, ballD, dpr)];
+    boardSp = [sprite(BALL_LIGHT, ballD, dpr), sprite(BALL_DARK, ballD, dpr)];
+    redSp = sprite(BORDER_RED, ballD, dpr);
+    accSp = sprite(parseColour(getComputedStyle(root)
+      .getPropertyValue('--accent')), ballD, dpr);
   }
 
   // Centre of lattice cell (r, c) in CSS pixels under the camera.
@@ -150,6 +168,9 @@ export function createBackground({ enabled = true } = {}) {
       }
     }
     const h = ballD / 2;
+    const reg = prot || ghost;
+    const rg = reg ? { r0: reg.r0 - 1, r1: reg.r0 + BOARD,
+      c0: reg.c0 - 1, c1: reg.c0 + BOARD } : null;
     const r0 = Math.floor(camV - H / 2 / cell - 1);
     const r1 = Math.ceil(camV + H / 2 / cell + 1);
     const c0 = Math.floor(camU - W / 2 / cell - 1);
@@ -158,9 +179,29 @@ export function createBackground({ enabled = true } = {}) {
       const y = py(r);
       for (let c = c0; c <= c1; c++) {
         if (moving.has(key(r, c))) continue;
-        ctx.drawImage(sprites[get(r, c)], px(c) - h, y - h, ballD, ballD);
+        const x = px(c) - h;
+        if (rg && r >= rg.r0 && r <= rg.r1 && c >= rg.c0 && c <= rg.c1) {
+          const edge = r === rg.r0 || r === rg.r1 || c === rg.c0
+            || c === rg.c1;
+          if (!edge) { // the board itself
+            if (!prot || hole) continue;
+            ctx.globalAlpha = 1;
+            ctx.drawImage(boardSp[get(r, c)], x, y - h, ballD, ballD);
+            continue;
+          }
+          ctx.globalAlpha = gridA;
+          ctx.drawImage(sprites[get(r, c)], x, y - h, ballD, ballD);
+          ctx.globalAlpha = ringA * (1 - held);
+          if (ctx.globalAlpha > 0.01) ctx.drawImage(redSp, x, y - h, ballD, ballD);
+          ctx.globalAlpha = ringA * held;
+          if (ctx.globalAlpha > 0.01) ctx.drawImage(accSp, x, y - h, ballD, ballD);
+          continue;
+        }
+        ctx.globalAlpha = gridA;
+        ctx.drawImage(sprites[get(r, c)], x, y - h, ballD, ballD);
       }
     }
+    ctx.globalAlpha = gridA;
     for (const a of active) {
       const t = Math.min(1, (now - a.t0) / a.ms);
       const th = easeOutQuint(t) * a.dir * Math.PI / 2;
@@ -176,6 +217,7 @@ export function createBackground({ enabled = true } = {}) {
         }
       }
     }
+    ctx.globalAlpha = 1;
   }
 
   function commit(a) {
@@ -202,6 +244,27 @@ export function createBackground({ enabled = true } = {}) {
     if (p.done) p.done();
   }
 
+  // Ease grid opacity, ring opacity and the held (accent) tint.
+  function easeFx(now) {
+    const k = 1 - Math.exp(-Math.min(100, now - (lastT || now)) / 140);
+    lastT = now;
+    const step = (v, t) => (Math.abs(t - v) < 0.01 ? t : v + (t - v) * k);
+    gridA = step(gridA, gridTarget());
+    ringA = step(ringA, prot ? 1 : 0);
+    held = step(held, heldT);
+    if (!prot && ghost && ringA === 0) ghost = null;
+    const busy = gridA !== gridTarget() || ringA !== (prot ? 1 : 0)
+      || held !== heldT;
+    if (!busy) lastT = 0;
+    return busy;
+  }
+
+  const gridTarget = () => (pan ? 1 : (PACE[page] || PACE.start).alpha);
+
+  function kick() {
+    if (!raf) raf = requestAnimationFrame(frame);
+  }
+
   function frame(now) {
     raf = 0;
     if (pan) {
@@ -214,13 +277,18 @@ export function createBackground({ enabled = true } = {}) {
     const done = active.filter((a) => now - a.t0 >= a.ms);
     for (const a of done) commit(a);
     active = active.filter((a) => !done.includes(a));
+    const fading = easeFx(now);
     draw(now);
-    if (active.length || pan) raf = requestAnimationFrame(frame);
+    if (active.length || pan || fading) raf = requestAnimationFrame(frame);
   }
 
-  const hitsProt = (r, c) => prot && r + 1 >= prot.r0
-    && r - 1 <= prot.r0 + BOARD - 1 && c + 1 >= prot.c0
-    && c - 1 <= prot.c0 + BOARD - 1;
+  // A twist's 3x3 must not touch the board or its border ring (the
+  // 9x9 around it).
+  const hitsProt = (r, c) => {
+    const g = prot || ghost;
+    return g && r + 1 >= g.r0 - 1 && r - 1 <= g.r0 + BOARD
+      && c + 1 >= g.c0 - 1 && c - 1 <= g.c0 + BOARD;
+  };
 
   function pickPivot() {
     for (let tries = 0; tries < 30; tries++) {
@@ -264,7 +332,8 @@ export function createBackground({ enabled = true } = {}) {
 
   function applyPage() {
     const pace = PACE[page] || PACE.start;
-    cv.style.opacity = !on ? '0' : pan ? '1' : String(pace.alpha);
+    cv.style.opacity = on ? '1' : '0';
+    if (pace) kick();
   }
 
   function stop() {
@@ -279,7 +348,8 @@ export function createBackground({ enabled = true } = {}) {
     root.classList.toggle('bg-off', !on);
     cv.hidden = !on;
     applyPage();
-    if (!on) { stop(); prot = null; return; }
+    if (!on) { stop(); prot = null; ghost = null; return; }
+    gridA = gridTarget();
     build();
     draw(performance.now());
     schedule();
@@ -318,7 +388,17 @@ export function createBackground({ enabled = true } = {}) {
           board[i] ? 1 : 0);
       }
     }
+    if (prot) { ghost = { r0: prot.r0, c0: prot.c0 }; kick(); }
     prot = null;
+    hole = false;
+  }
+
+  // The real board is now drawn over the grid: stop drawing the pasted
+  // copy under it.
+  function settle() {
+    if (!prot) return;
+    hole = true;
+    draw(performance.now());
   }
 
   // Paste `board` (49 colours) just off screen and pan so it lands on
@@ -343,6 +423,7 @@ export function createBackground({ enabled = true } = {}) {
     const c0 = Math.round(camU + dx / cell
       + (rect.x + rect.cell / 2 - W / 2) / cell);
     prot = { r0, c0 };
+    ghost = null; hole = false; ringA = 1;
     for (let i = 0; i < board.length; i++) {
       put(r0 + Math.floor(i / BOARD), c0 + (i % BOARD), board[i] ? 1 : 0);
     }
@@ -388,6 +469,10 @@ export function createBackground({ enabled = true } = {}) {
     if (!on) return;
     if (document.hidden) { stop(); } else { draw(performance.now()); schedule(); }
   });
+  document.addEventListener('bt:peek', (ev) => {
+    heldT = ev.detail ? 1 : 0;
+    kick();
+  });
   document.addEventListener('bt:page', (ev) => {
     page = ev.detail;
     applyPage();
@@ -405,10 +490,12 @@ export function createBackground({ enabled = true } = {}) {
     if (on) { paintSprites(); draw(performance.now()); }
   }).observe(root, { attributes: true, attributeFilter: ['style'] });
 
+  cell = cellSize(window.innerWidth, window.innerHeight);
+  setCell();
   refresh();
   return {
     stats,
-    panIn, panAway, release,
+    panIn, panAway, release, settle,
     get enabled() { return on; },
     get panning() { return !!pan; },
     cancelPan() { finishPan(); },
