@@ -101,7 +101,7 @@ export function createBackground({ enabled = true } = {}) {
   let prot = null; // pasted level region {r0, c0}: no twists inside
   let pan = null;
   let sprites = null; let ballD = 0;
-  // Board region (prot) draws in full colour, its border ring in red;
+  // Board region (prot) draws in full colour, its border ring empty;
   // the rest of the grid at gridA. `hole`: the real board is on top, so
   // the canvas leaves the 7x7 empty (twists would show the stale copy).
   let boardSp = null; let redSp = null; let accSp = null;
@@ -192,12 +192,11 @@ export function createBackground({ enabled = true } = {}) {
             ctx.drawImage(boardSp[get(r, c)], x, y - h, ballD, ballD);
             continue;
           }
-          ctx.globalAlpha = gridA;
-          ctx.drawImage(sprites[get(r, c)], x, y - h, ballD, ballD);
-          ctx.globalAlpha = ringA * (1 - held);
-          if (ctx.globalAlpha > 0.01) ctx.drawImage(redSp, x, y - h, ballD, ballD);
-          ctx.globalAlpha = ringA * held;
-          if (ctx.globalAlpha > 0.01) ctx.drawImage(accSp, x, y - h, ballD, ballD);
+          // Border ring: the grid balls fade out, leaving a gap.
+          ctx.globalAlpha = gridA * (1 - ringA);
+          if (ctx.globalAlpha > 0.01) {
+            ctx.drawImage(sprites[get(r, c)], x, y - h, ballD, ballD);
+          }
           continue;
         }
         ctx.globalAlpha = gridA;
