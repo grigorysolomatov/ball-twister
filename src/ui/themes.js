@@ -26,7 +26,7 @@ export const THEMES = {
     name: 'Neutral',
     vars: {
       '--font': FONT,
-      '--bg': '#f1eee8', '--text': '#2a2824', '--muted': '#77726a',
+      '--bg': '#9a9a9a', '--text': '#1e1e1e', '--muted': '#3c3c3c',
       '--btn': '#e2ded5', '--btn-text': '#2a2824', '--accent': '#3a3834',
       '--board': NEUTRAL_BOARD,
       '--board-shadow': 'inset 0 2px 6px rgba(40,32,20,.2)',
@@ -154,7 +154,7 @@ export const PARTS = {
   background: {
     label: 'Background', var: '--bg',
     options: [
-      { id: 'neutral', name: 'Neutral', css: '#f1eee8',
+      { id: 'neutral', name: 'Neutral', css: '#9a9a9a',
         vars: { '--text': '#2a2824', '--muted': '#77726a', '--btn': '#e2ded5', '--btn-text': '#2a2824', '--accent': '#3a3834' } },
       { id: 'cream', name: 'Cream', css: '#f4ece0',
         vars: { '--text': '#3b2a20', '--muted': '#9b8573', '--btn': '#eadccb', '--btn-text': '#3b2a20', '--accent': '#d2643a' } },

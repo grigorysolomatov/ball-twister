@@ -25,9 +25,9 @@ const key = (r, c) => (r + 32768) * 65536 + (c + 32768);
 // twists clump and pause like buses), twist length (ms), canvas
 // opacity, how many may run together. Play stays calm.
 const PACE = {
-  start: { rate: 1, ms: 800, alpha: 0.85, max: 4 },
-  levels: { rate: 0.5, ms: 900, alpha: 0.7, max: 2 },
-  play: { rate: 0.25, ms: 1000, alpha: 0.6, max: 1 },
+  start: { rate: 1, ms: 800, alpha: 1, max: 4 },
+  levels: { rate: 0.5, ms: 900, alpha: 1, max: 2 },
+  play: { rate: 0.25, ms: 1000, alpha: 1, max: 1 },
 };
 const expWait = (rate) => (-Math.log(1 - Math.random()) / rate) * 1000;
 
@@ -47,6 +47,9 @@ function parseColour(s) {
 export function bgColours(bg) {
   const rgb = parseColour(bg);
   const lum = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
+  // Neutral grey page: grid balls are exactly the board's pair, so grid
+  // and board read equally crisp.
+  if (lum > 0.4 && lum < 0.75) return { light: BALL_LIGHT, dark: BALL_DARK };
   if (lum > 0.5) {
     return { light: mix(rgb, BALL_LIGHT, 0.8), dark: mix(rgb, BALL_DARK, 0.7) };
   }
