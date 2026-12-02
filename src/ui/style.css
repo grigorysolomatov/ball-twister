@@ -39,7 +39,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; }
 }
 .bg-off .screen { background: var(--bg); }
 @media (min-width: 600px) {
-  .bg-off body { background: #d9d2c6; }
+  .bg-off body { background: #d6d6d6; }
   .screen { height: min(860px, 96vh); border-radius: 36px; }
   .bg-off .screen { box-shadow: 0 10px 40px rgba(0, 0, 0, .18); }
 }

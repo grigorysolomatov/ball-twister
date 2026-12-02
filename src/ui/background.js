@@ -11,6 +11,8 @@
 // level's board just off screen and pan so it lands exactly where the
 // play board is drawn (same cell size, same lattice phase).
 
+import { BALL_DARK, BALL_LIGHT } from './themes.js';
+
 const DARK_SHARE = 0.25; // about a quarter of the balls are the dark colour
 const easeOutQuint = (t) => 1 - (1 - t) ** 5;
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t
@@ -45,11 +47,9 @@ export function bgColours(bg) {
   const rgb = parseColour(bg);
   const lum = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
   if (lum > 0.5) {
-    return { light: mix(rgb, [255, 253, 248], 0.7),
-      dark: mix(rgb, [46, 43, 41], 0.27) };
+    return { light: mix(rgb, BALL_LIGHT, 0.7), dark: mix(rgb, BALL_DARK, 0.3) };
   }
-  return { light: mix(rgb, [236, 232, 226], 0.2),
-    dark: mix(rgb, [0, 0, 0], 0.4) };
+  return { light: mix(rgb, BALL_LIGHT, 0.2), dark: mix(rgb, [0, 0, 0], 0.4) };
 }
 
 function sprite(rgb, d, dpr) {

@@ -5,7 +5,32 @@
 // The files are self-hosted (see @font-face in style.css).
 export const FONT = "'Baloo 2', 'Helvetica Neue', Arial, sans-serif";
 
+// The neutral pair: soft off-white and soft charcoal, no tint. The
+// board balls use these at full strength; the background grid derives
+// from the same two (background.js bgColours).
+export const BALL_LIGHT = [240, 240, 240];
+export const BALL_DARK = [58, 58, 58];
+const NEUTRAL_A = 'radial-gradient(circle at 34% 28%,#fbfbfb 0 6%,#f5f5f5 18%,'
+  + '#f0f0f0 55%,#cfcfcf 100%)';
+const NEUTRAL_B = 'radial-gradient(circle at 34% 28%,#707070 0 6%,#4d4d4d 18%,'
+  + '#3a3a3a 55%,#262626 100%)';
+const NEUTRAL_BOARD = 'linear-gradient(135deg,#8f8f8f,#7f7f7f)';
+
 export const THEMES = {
+  neutral: {
+    name: 'Neutral',
+    vars: {
+      '--font': FONT,
+      '--bg': '#e2e2e2', '--text': '#262626', '--muted': '#6e6e6e',
+      '--btn': '#d0d0d0', '--btn-text': '#262626', '--accent': '#3a3a3a',
+      '--board': NEUTRAL_BOARD,
+      '--board-shadow': 'inset 0 2px 6px rgba(0,0,0,.28)',
+      '--ball0': NEUTRAL_A, '--ball1': NEUTRAL_B,
+      '--ball-shadow': '0 3px 4px rgba(0,0,0,.38)',
+      '--ring0': '#222', '--ring1': '#eee',
+      '--ball-scale': '0.84', '--ball-radius': '50%',
+    },
+  },
   terracotta: {
     name: 'Terracotta',
     vars: {
@@ -59,7 +84,7 @@ export const THEMES = {
   },
 };
 
-export const THEME_ORDER = ['terracotta', 'mono', 'billiard'];
+export const THEME_ORDER = ['neutral', 'terracotta', 'mono', 'billiard'];
 
 // --- Customise parts ---------------------------------------------------
 // The look is four independent picks: ball A ("white balls"), ball B
@@ -76,6 +101,7 @@ export const PARTS = {
   ballA: {
     label: 'White balls', var: '--ball0',
     options: [
+      { id: 'paper', name: 'Soft white', css: NEUTRAL_A },
       { id: 'cream', name: 'Cream', css: ballShade('#fffaf0', '#f3ead9', '#d2c2a6') },
       { id: 'pearl', name: 'Pearl', css: ballShade('#ffffff', '#e8e8ee', '#b5b5c4') },
       { id: 'mint', name: 'Mint', css: ballShade('#e6fbf0', '#b6e8cf', '#6fb597') },
@@ -87,6 +113,7 @@ export const PARTS = {
   ballB: {
     label: 'Black balls', var: '--ball1',
     options: [
+      { id: 'charcoal', name: 'Charcoal', css: NEUTRAL_B },
       { id: 'terracotta', name: 'Terracotta', css: ballShade('#f3a27a', '#d2643a', '#9c3f1f') },
       { id: 'ink', name: 'Ink', css: 'radial-gradient(circle at 34% 28%,#8a8a8a 0 6%,#444 18%,#1a1a1a 60%,#000 100%)' },
       { id: 'cherry', name: 'Cherry', css: ballShade('#ff6a6a', '#c8202a', '#6e0d14') },
@@ -98,6 +125,8 @@ export const PARTS = {
   board: {
     label: 'Board', var: '--board',
     options: [
+      { id: 'graphite', name: 'Graphite', css: NEUTRAL_BOARD,
+        vars: { '--board-shadow': 'inset 0 2px 6px rgba(0,0,0,.28)', '--ring0': '#222', '--ring1': '#eee' } },
       { id: 'wood', name: 'Light wood', css: 'linear-gradient(135deg,#e9cfa4,#dcb985)',
         vars: { '--board-shadow': 'inset 0 2px 6px rgba(0,0,0,.12)', '--ring0': '#b89a70', '--ring1': '#5a3a22' } },
       { id: 'felt', name: 'Green felt', css: 'linear-gradient(135deg,#2f8a5a,#1f6e45)',
@@ -115,6 +144,8 @@ export const PARTS = {
   background: {
     label: 'Background', var: '--bg',
     options: [
+      { id: 'neutral', name: 'Neutral', css: '#e2e2e2',
+        vars: { '--text': '#262626', '--muted': '#6e6e6e', '--btn': '#d0d0d0', '--btn-text': '#262626', '--accent': '#3a3a3a' } },
       { id: 'cream', name: 'Cream', css: '#f4ece0',
         vars: { '--text': '#3b2a20', '--muted': '#9b8573', '--btn': '#eadccb', '--btn-text': '#3b2a20', '--accent': '#d2643a' } },
       { id: 'grey', name: 'Paper', css: '#ededed',
@@ -135,11 +166,18 @@ export const PART_ORDER = ['ballA', 'ballB', 'board', 'background'];
 
 // Old single-theme presets expressed as four picks (also ?theme=...).
 export const PRESETS = {
+  neutral: { ballA: 'paper', ballB: 'charcoal', board: 'graphite', background: 'neutral' },
   terracotta: { ballA: 'cream', ballB: 'terracotta', board: 'wood', background: 'cream' },
   mono: { ballA: 'pearl', ballB: 'ink', board: 'slate', background: 'grey' },
   billiard: { ballA: 'cream', ballB: 'cherry', board: 'felt', background: 'sage' },
 };
-export const DEFAULT_LOOK = PRESETS.terracotta;
+export const DEFAULT_LOOK = PRESETS.neutral;
+
+// True when a saved look is exactly the former default (all four picks).
+export function isOldDefaultLook(look) {
+  return !!look && Object.entries(PRESETS.terracotta)
+    .every(([k, v]) => look[k] === v);
+}
 
 // Hook for later progression: options may carry `unlock`.
 export function isUnlocked(option) {

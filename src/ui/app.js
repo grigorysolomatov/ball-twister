@@ -929,7 +929,7 @@ function showCustomise() {
     c.querySelector('#reset').onclick = () => {
       store.settings.look = null;
       save(store);
-      applyLook(PRESETS.terracotta);
+      applyLook(PRESETS.neutral);
       showCustomise();
     };
     c.querySelector('#done').onclick = closeSheet;
