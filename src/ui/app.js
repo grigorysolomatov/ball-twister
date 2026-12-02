@@ -606,6 +606,12 @@ const HINTS = [
 function start(modeId, level) {
   game.mode = getMode(modeId);
   game.level = level || game.mode.next(ctx);
+  // Levels open already shuffled: the pan lands on chaos, never on the
+  // solved picture (Solution shows the target on demand).
+  if (modeId === 'level') {
+    game.level.start = scramble(game.level.target, SHUFFLE_TURNS,
+      Math.random).start;
+  }
   game.session = createSession(game.level);
   game.bot = false;
   game.t0 = Date.now();
@@ -619,13 +625,9 @@ function start(modeId, level) {
       : modeId === 'level'
         ? 'Make the balls match the rings.'
         : 'Practice puzzles do not count towards stats.';
-  // Levels open on the solved picture; Shuffle then starts play.
-  const preview = modeId === 'level';
-  if (preview) game.session.board = game.session.target.slice();
-  $('shuffle').hidden = !preview;
-  // Before Shuffle, Undo and Solution do nothing, so Shuffle takes
-  // their place.
-  $('undo').parentNode.style.display = preview ? 'none' : '';
+  // Shuffle stays available in levels to re-scramble once.
+  $('shuffle').hidden = modeId !== 'level';
+  $('undo').parentNode.style.display = '';
   closeSheet();
   $('board').classList.remove('solved');
   // Level start: the board is pasted into the background grid and the
