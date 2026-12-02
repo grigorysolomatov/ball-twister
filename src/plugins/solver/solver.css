@@ -1,0 +1,26 @@
+/* Bot (developer plugin) styles; delete with the plugin folder. */
+.bot-open { margin-top: 12px; width: 100%; max-width: 342px; padding: 10px;
+  border-radius: 14px; font-size: 16px; font-weight: 600;
+  background: var(--btn); color: var(--btn-text); }
+.bot-open[hidden], .bot[hidden] { display: none; }
+.bot { width: 100%; max-width: 342px; margin-top: 10px; }
+.bot-line { margin: 0; font-size: 17px; font-weight: 600; text-align: center;
+  min-height: 24px; }
+.bot-sub { margin: 2px 0 8px; font-size: 12.5px; color: var(--muted);
+  text-align: center; min-height: 32px; }
+.bot-row { display: flex; gap: 8px; margin-top: 8px; }
+.bot-row button, .bot-row select { flex: 1 1 0; min-width: 0; padding: 11px 4px;
+  border-radius: 14px; font: inherit; font-size: 15px; font-weight: 600;
+  background: var(--btn); color: var(--btn-text); border: 0; }
+.bot-row button.primary { background: var(--accent); color: #fff; }
+.bot-row button.on { outline: 2.5px solid var(--accent); }
+.bot-row button:disabled { opacity: .4; cursor: default; }
+.bot-heat { position: absolute; inset: 8px; width: calc(100% - 16px);
+  height: calc(100% - 16px); pointer-events: none; }
+.bot-heat[hidden] { display: none; }
+.bot-arrow { font-size: 0.42px; font-weight: 700; fill: var(--accent);
+  text-anchor: middle; dominant-baseline: central; }
+.bot-pick { fill: none; stroke: var(--accent); stroke-width: 0.06;
+  opacity: .8; }
+#play.botmode .btns, #play.botmode .shuffle, #play.botmode .hint
+  { display: none; }

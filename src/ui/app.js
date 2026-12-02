@@ -605,6 +605,7 @@ function start(modeId, level) {
   game.mode = getMode(modeId);
   game.level = level || game.mode.next(ctx);
   game.session = createSession(game.level);
+  game.bot = false;
   game.t0 = Date.now();
   $('label').textContent = game.mode.label(game.level);
   $('ptitle').textContent = game.level.heading || 'Ball Twister';
@@ -630,6 +631,7 @@ function start(modeId, level) {
   renderBalls();
   buildHits();
   updateButtons();
+  document.dispatchEvent(new CustomEvent('bt:play', { detail: modeId }));
 }
 
 function sheet(html, wire) {
@@ -690,6 +692,10 @@ async function share(text) {
 }
 
 function onSolved() {
+  if (game.bot) { // developer bot touched this board: no stats
+    toast('Solved with the bot (not counted)');
+    return;
+  }
   const result = game.session.result();
   const secs = Math.round((Date.now() - game.t0) / 1000);
   const id = game.mode.id;
@@ -1065,12 +1071,47 @@ function registerWorker() {
 
 // Optional plugins (src/plugins). Deleting that folder is enough: a
 // failed import is ignored. See src/plugins/editor/README.md.
+// Scramble the level's target at once (no animation), whatever the
+// start was. Used by the bot plugin.
+function botScramble(turns) {
+  if (game.anim) game.anim.finish();
+  game.bot = true;
+  $('shuffle').hidden = true;
+  $('undo').parentNode.style.display = '';
+  $('board').classList.remove('solved');
+  const sc = scramble(game.level.target, turns, Math.random);
+  game.level.start = sc.start;
+  game.level.solution = sc.solution;
+  game.session = createSession(game.level);
+  game.t0 = Date.now();
+  renderBalls();
+  updateButtons();
+}
+
 function loadPlugins() {
   const api = { LEVELS, play: (level) => start('editor-test', level),
-    sheet, closeSheet, toast, showPage, showStart, page: () => game.page };
+    sheet, closeSheet, toast, showPage, showStart, page: () => game.page,
+    // Bot plugin hooks: it never writes stats (see onSolved).
+    session: () => game.session, level: () => game.level,
+    taint: () => { game.bot = true; },
+    botTwist: (r, c, dir, ms) => {
+      if (game.anim) game.anim.finish();
+      if (game.session.solved()) return;
+      play('twist');
+      commitTurn(r, c, dir, 0, ms, easeOutCubic);
+    },
+    randomScramble: (turns) => botScramble(turns) };
   import('../plugins/config.js')
-    .then((c) => c.EDITOR_ENABLED && import('../plugins/editor/editor.js'))
-    .then((m) => m && m.install(api))
+    .then((c) => {
+      if (c.EDITOR_ENABLED) {
+        import('../plugins/editor/editor.js').then((m) => m.install(api))
+          .catch(() => {});
+      }
+      if (c.SOLVER_ENABLED) {
+        import('../plugins/solver/solver.js').then((m) => m.install(api))
+          .catch(() => {});
+      }
+    })
     .catch(() => {});
 }
 
