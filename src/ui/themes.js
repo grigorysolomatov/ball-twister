@@ -10,13 +10,13 @@ export const FONT = "'Baloo 2', 'Helvetica Neue', Arial, sans-serif";
 // these at full strength; the grid outside derives from the same two,
 // fainter (background.js bgColours). BORDER_RED is the ring of grid
 // balls just outside the board: the part you cannot move.
-export const BALL_LIGHT = [251, 250, 247];
-export const BALL_DARK = [52, 51, 47];
+export const BALL_LIGHT = [244, 236, 220];
+export const BALL_DARK = [43, 36, 29];
 export const BORDER_RED = [200, 70, 60];
-const NEUTRAL_A = 'radial-gradient(circle at 34% 28%,#ffffff 0 6%,#fbfaf7 18%,'
-  + '#f6f4ef 55%,#d3cec3 100%)';
-const NEUTRAL_B = 'radial-gradient(circle at 34% 28%,#6b6964 0 6%,#48463f 18%,'
-  + '#34332f 55%,#1f1e1b 100%)';
+const NEUTRAL_A = 'radial-gradient(circle at 34% 28%,#fffaf0 0 6%,#f8f1e3 18%,'
+  + '#f4ecdc 55%,#cfc2a8 100%)';
+const NEUTRAL_B = 'radial-gradient(circle at 34% 28%,#64584a 0 6%,#40362c 18%,'
+  + '#2b241d 55%,#191410 100%)';
 // Only used as the level-preview tile and when the animated grid is off.
 const NEUTRAL_BOARD = 'linear-gradient(135deg,#ddd8cd,#d2ccbf)';
 const GRID_BOARD = 'linear-gradient(transparent,transparent)';
@@ -26,14 +26,14 @@ export const THEMES = {
     name: 'Neutral',
     vars: {
       '--font': FONT,
-      '--bg': '#9a9a9a', '--text': '#1e1e1e', '--muted': '#3c3c3c',
+      '--bg': '#8c7b67', '--text': '#1f1913', '--muted': '#3a2f24',
       '--btn': '#e2ded5', '--btn-text': '#2a2824', '--accent': '#3a3834',
       '--board': NEUTRAL_BOARD,
       '--board-shadow': 'inset 0 2px 6px rgba(40,32,20,.2)',
       '--board-live': GRID_BOARD, '--board-live-shadow': 'none',
       '--ball0': NEUTRAL_A, '--ball1': NEUTRAL_B,
       '--ball-shadow': '0 3px 4px rgba(40,32,20,.32)',
-      '--ring0': '#2a2824', '--ring1': '#fbfaf7',
+      '--ring0': '#2b241d', '--ring1': '#f4ecdc',
       '--ring-edge': 'rgba(40,32,20,.3)',
       '--ball-scale': '0.84', '--ball-radius': '50%',
     },
@@ -135,7 +135,7 @@ export const PARTS = {
       { id: 'graphite', name: 'Grid (no panel)', css: NEUTRAL_BOARD,
         vars: { '--board-shadow': 'inset 0 2px 6px rgba(40,32,20,.2)',
           '--board-live': GRID_BOARD, '--board-live-shadow': 'none',
-          '--ring0': '#2a2824', '--ring1': '#fbfaf7',
+          '--ring0': '#2b241d', '--ring1': '#f4ecdc',
           '--ring-edge': 'rgba(40,32,20,.3)' } },
       { id: 'wood', name: 'Light wood', css: 'linear-gradient(135deg,#e9cfa4,#dcb985)',
         vars: { '--board-shadow': 'inset 0 2px 6px rgba(0,0,0,.12)', '--ring0': '#b89a70', '--ring1': '#5a3a22' } },
@@ -154,7 +154,7 @@ export const PARTS = {
   background: {
     label: 'Background', var: '--bg',
     options: [
-      { id: 'neutral', name: 'Neutral', css: '#9a9a9a',
+      { id: 'neutral', name: 'Neutral', css: '#8c7b67',
         vars: { '--text': '#2a2824', '--muted': '#77726a', '--btn': '#e2ded5', '--btn-text': '#2a2824', '--accent': '#3a3834' } },
       { id: 'cream', name: 'Cream', css: '#f4ece0',
         vars: { '--text': '#3b2a20', '--muted': '#9b8573', '--btn': '#eadccb', '--btn-text': '#3b2a20', '--accent': '#d2643a' } },
